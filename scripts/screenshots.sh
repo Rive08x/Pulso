@@ -20,10 +20,12 @@ rs=[r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable")]
 print(rs[-1]["identifier"])')
 fi
 
-# Prefer the newest "Apple Watch SE ... 40mm" device type (SE 3 if available).
-DEVTYPE=$(xcrun simctl list devicetypes -j | python3 -c '
-import json,sys
-ts=[t for t in json.load(sys.stdin)["devicetypes"] if "Apple Watch SE" in t["name"] and "40mm" in t["name"]]
+# Newest "Apple Watch SE ... 40mm" that this runtime supports (SE 3 if available).
+DEVTYPE=$(xcrun simctl list runtimes watchOS -j | RUNTIME="$RUNTIME" python3 -c '
+import json,os,sys
+r=[r for r in json.load(sys.stdin)["runtimes"] if r["identifier"]==os.environ["RUNTIME"]][0]
+ts=[t for t in r.get("supportedDeviceTypes",[]) if "SE" in t["name"] and "40mm" in t["name"]]
+ts=ts or [t for t in r.get("supportedDeviceTypes",[]) if "40mm" in t["name"] or "41mm" in t["name"]]
 print(ts[-1]["identifier"] if ts else "")')
 echo "Runtime: $RUNTIME  Device: $DEVTYPE"
 
