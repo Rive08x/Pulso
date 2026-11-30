@@ -8,3 +8,4 @@ xcuserdata/
 .build/
 # Health exports for calibration never leave this PC
 health-export/
+instalar/
