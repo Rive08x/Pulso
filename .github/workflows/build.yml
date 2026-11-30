@@ -1,0 +1,64 @@
+name: Compilar Pulso
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Usar el Xcode estable más nuevo
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Generar proyecto (XcodeGen)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
+      - name: Compilar .ipa (sin firma de Apple)
+        run: bash scripts/build-ipa.sh
+
+      - name: Capturas en simulador Apple Watch SE 40 mm
+        continue-on-error: true
+        run: bash scripts/screenshots.sh
+
+      - name: Subir .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pulso-ipa
+          path: build/Pulso.ipa
+
+      - name: Subir capturas y logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: |
+            build/screenshots
+            build/*.log
+
+      - name: Publicar Release para instalar
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Pulso build ${{ github.run_number }}
+          prerelease: true
+          files: build/Pulso.ipa
+          body: |
+            Descarga `Pulso.ipa` e instálalo con WatchBridge (ver docs/instalar.md).

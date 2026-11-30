@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Builds the watch app for the simulator, runs it on an Apple Watch SE 40 mm and saves a screenshot.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+OUT=build/screenshots
+mkdir -p "$OUT"
+
+RUNTIME=$(xcrun simctl list runtimes watchOS -j | python3 -c '
+import json,sys
+rs=[r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable")]
+print(rs[-1]["identifier"] if rs else "")')
+if [ -z "$RUNTIME" ]; then
+  echo "No watchOS simulator runtime, downloading..."
+  xcodebuild -downloadPlatform watchOS
+  RUNTIME=$(xcrun simctl list runtimes watchOS -j | python3 -c '
+import json,sys
+rs=[r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable")]
+print(rs[-1]["identifier"])')
+fi
+
+# Prefer the newest "Apple Watch SE ... 40mm" device type (SE 3 if available).
+DEVTYPE=$(xcrun simctl list devicetypes -j | python3 -c '
+import json,sys
+ts=[t for t in json.load(sys.stdin)["devicetypes"] if "Apple Watch SE" in t["name"] and "40mm" in t["name"]]
+print(ts[-1]["identifier"] if ts else "")')
+echo "Runtime: $RUNTIME  Device: $DEVTYPE"
+
+UDID=$(xcrun simctl create PulsoSE40 "$DEVTYPE" "$RUNTIME")
+xcrun simctl boot "$UDID"
+
+xcodebuild build \
+  -project Pulso.xcodeproj \
+  -scheme PulsoWatch \
+  -configuration Debug \
+  -destination "id=$UDID" \
+  -derivedDataPath build/sim \
+  CODE_SIGNING_ALLOWED=NO \
+  | tee build/sim-build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+
+WATCH_APP=$(find build/sim/Build/Products -name "PulsoWatch.app" -path "*watchsimulator*" | head -n 1)
+[ -n "$WATCH_APP" ] || { echo "::error::Simulator build failed"; tail -n 60 build/sim-build.log; exit 1; }
+
+xcrun simctl install "$UDID" "$WATCH_APP"
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$WATCH_APP/Info.plist")
+xcrun simctl launch "$UDID" "$BUNDLE_ID"
+sleep 8
+xcrun simctl io "$UDID" screenshot "$OUT/01-inicio.png"
+echo "Screenshots:"; ls -l "$OUT"

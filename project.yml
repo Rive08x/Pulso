@@ -1,0 +1,95 @@
+# XcodeGen spec. CI runs `xcodegen generate` to create Pulso.xcodeproj (never committed).
+name: Pulso
+options:
+  bundleIdPrefix: com.pulsocoach
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  # iPhone host app (required to install the watch app; also settings/history later)
+  Pulso:
+    type: application
+    platform: iOS
+    sources:
+      - iOSApp
+      - Shared
+    info:
+      path: iOSApp/Info.plist
+      properties:
+        CFBundleDisplayName: Pulso
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSHealthShareUsageDescription: Pulso lee tu frecuencia cardiaca, HRV, sueño y actividad para calcular tu energía, recuperación y estrés.
+        NSHealthUpdateUsageDescription: Pulso guarda tus entrenamientos y lo que comes en la app Salud.
+    entitlements:
+      path: Config/iOS.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pulsocoach.pulso
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: PulsoWatch
+    scheme: {}
+
+  # Apple Watch app (single-target watchOS app)
+  PulsoWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - WatchApp
+      - Shared
+    info:
+      path: WatchApp/Info.plist
+      properties:
+        CFBundleDisplayName: Pulso
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.pulsocoach.pulso
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: Pulso lee tu frecuencia cardiaca, HRV, sueño y actividad para calcular tu energía, recuperación y estrés.
+        NSHealthUpdateUsageDescription: Pulso guarda tus entrenamientos y lo que comes en la app Salud.
+    entitlements:
+      path: Config/Watch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pulsocoach.pulso.watchkitapp
+    dependencies:
+      - target: PulsoWidgets
+    scheme: {}
+
+  # Complications / Smart Stack (WidgetKit). No App Group: reads HealthKit directly.
+  PulsoWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - WatchWidgets
+      - Shared
+    info:
+      path: WatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Pulso
+        NSHealthShareUsageDescription: Pulso lee tu frecuencia cardiaca para mostrarla en la carátula.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Config/Widgets.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pulsocoach.pulso.watchkitapp.widgets

@@ -1,0 +1,10 @@
+Pulso.xcodeproj/
+build/
+DerivedData/
+.DS_Store
+*.ipa
+xcuserdata/
+.swiftpm/
+.build/
+# Health exports for calibration never leave this PC
+health-export/
