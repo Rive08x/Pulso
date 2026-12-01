@@ -1,60 +1,254 @@
 import SwiftUI
+import Charts
+import PulsoCore
 
 @main
 struct PulsoApp: App {
+    @StateObject private var store = AppStore.shared
+
+    init() { Sync.shared.start() }
+
     var body: some Scene {
         WindowGroup {
-            PhoneProbeView()
+            PhoneRoot()
+                .environmentObject(store)
+                .tint(Palette.energy)
+                .preferredColorScheme(.dark)
         }
     }
 }
 
-/// Phase 0 iPhone screen: Health permission + latest readings + signing expiry.
-struct PhoneProbeView: View {
-    @State private var heartRate = "--"
-    @State private var restingHeartRate = "--"
-    @State private var hrv = "--"
-    @State private var status = "Toca \"Dar permiso a Salud\""
+struct PhoneRoot: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("healthAsked") private var healthAsked = false
+
+    var body: some View {
+        TabView {
+            TodayTab().tabItem { Label("Hoy", systemImage: "bolt.heart") }
+            FoodTab().tabItem { Label("Comida", systemImage: "fork.knife") }
+            GymTab().tabItem { Label("Gym", systemImage: "dumbbell") }
+            ProfileTab().tabItem { Label("Perfil", systemImage: "person.crop.circle") }
+        }
+        .sheet(isPresented: .constant(!healthAsked || !store.state.profileSet)) {
+            OnboardingView(healthAsked: $healthAsked).interactiveDismissDisabled()
+        }
+        .task { if healthAsked { await store.refresh() } }
+        .onChange(of: phase) { _, p in if p == .active, healthAsked { Task { await store.refresh() } } }
+        .alert("Aviso", isPresented: Binding(get: { store.lastError != nil }, set: { if !$0 { store.lastError = nil } })) {
+            Button("OK") { store.lastError = nil }
+        } message: { Text(store.lastError ?? "") }
+    }
+}
+
+// MARK: - Onboarding
+
+struct OnboardingView: View {
+    @EnvironmentObject var store: AppStore
+    @Binding var healthAsked: Bool
+    @State private var profile = Profile.example
+    @State private var loaded = false
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("Últimos datos de tu reloj") {
-                    LabeledContent("Frecuencia cardiaca", value: "\(heartRate) bpm")
-                    LabeledContent("FC en reposo", value: "\(restingHeartRate) bpm")
-                    LabeledContent("HRV", value: "\(hrv) ms")
-                }
+            Form {
                 Section {
-                    Button("Dar permiso a Salud") { Task { await load(askFirst: true) } }
-                    Button("Actualizar") { Task { await load(askFirst: false) } }
-                } footer: {
-                    Text(status)
+                    Text("Pulso junta tu energía, recuperación, sueño, estrés, gym y comida en tu Apple Watch.")
+                    if !healthAsked {
+                        Button("Dar permiso a Salud") {
+                            Task {
+                                try? await HK.requestAuthorization()
+                                healthAsked = true
+                                let d = HK.profileDefaults()
+                                if let a = d.age { profile.age = a }
+                                if let s = d.sex { profile.sex = s }
+                                if let w = try? await HK.latest(.bodyMass, unit: HK.kg) { profile.weightKg = w.value }
+                            }
+                        }
+                    } else {
+                        Label("Permiso de Salud listo", systemImage: "checkmark.circle.fill").foregroundStyle(Palette.recovery)
+                    }
                 }
-                Section("Instalación") {
-                    LabeledContent("Firma", value: ProvisionInfo.summary)
+                ProfileFields(profile: $profile)
+                Section {
+                    Button("Empezar") {
+                        store.state.profile = profile
+                        store.state.profileSet = true
+                        Task { await store.refresh() }
+                    }
+                    .disabled(!healthAsked)
                 }
             }
-            .navigationTitle("Pulso · prueba")
+            .navigationTitle("Bienvenido")
+            .onAppear {
+                if !loaded { profile = store.state.profile; loaded = true }
+            }
         }
-        .task { await load(askFirst: false) }
+    }
+}
+
+struct ProfileFields: View {
+    @Binding var profile: Profile
+    var body: some View {
+        Section("Tú") {
+            Picker("Sexo", selection: $profile.sex) { ForEach(Sex.allCases, id: \.self) { Text($0.label).tag($0) } }
+            Stepper("Edad: \(profile.age)", value: $profile.age, in: 14...90)
+            Stepper("Estatura: \(Int(profile.heightCm)) cm", value: $profile.heightCm, in: 130...220, step: 1)
+            Stepper("Peso: \(String(format: "%.1f", profile.weightKg)) kg", value: $profile.weightKg, in: 35...200, step: 0.5)
+            Picker("Objetivo", selection: $profile.goal) { ForEach(Goal.allCases, id: \.self) { Text($0.label).tag($0) } }
+        }
+    }
+}
+
+// MARK: - Today
+
+struct Card<Content: View>: View {
+    let title: String
+    let color: Color
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(color).kerning(0.6)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white.opacity(0.06)))
+    }
+}
+
+struct TodayTab: View {
+    @EnvironmentObject var store: AppStore
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    if let s = store.snapshot {
+                        Card(title: "Hoy", color: Palette.energy) {
+                            HStack(spacing: 16) {
+                                ZStack {
+                                    Ring(progress: Double(s.energy ?? 0) / 100, lineWidth: 12, style: Palette.energyGradient, track: Palette.energy)
+                                    VStack(spacing: 0) {
+                                        Text(s.energy.map { "\($0)" } ?? "—").font(.system(size: 36, weight: .heavy, design: .rounded))
+                                        Text("Energía").font(.caption2.bold()).foregroundStyle(Palette.energy)
+                                    }
+                                }
+                                .frame(width: 110, height: 110)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    stat("Recuperación", s.recovery.map { "\($0) %" }, Palette.zone(s.zone))
+                                    stat("Esfuerzo", "\(s.strain)", Palette.strain)
+                                    stat("Sueño", s.sleepScore.map { "\($0)" }, Palette.sleep)
+                                    stat("Estrés", s.stress.map { "\($0)" }, Palette.stress)
+                                }
+                            }
+                            Text(s.coach).font(.body)
+                            if s.calibrating { Text("Calibrando: los números mejoran con cada día de uso.").font(.footnote).foregroundStyle(.secondary) }
+                        }
+                        if s.energyPoints.count > 2 {
+                            Card(title: "Energía del día", color: Palette.energy) {
+                                PhoneChart(points: s.energyPoints, color: Palette.energy).frame(height: 140)
+                            }
+                        }
+                        Card(title: "Recuperación", color: Palette.zone(s.zone)) {
+                            ForEach(s.recoveryParts) { p in
+                                LabeledContent(p.name, value: p.value)
+                            }
+                            if let a = s.acwr { LabeledContent("Carga 7/28 días", value: String(format: "%.2f · %@", a, Strain.formLabel(a))) }
+                        }
+                        Card(title: "Sueño", color: Palette.sleep) {
+                            if let a = s.sleepAsleep { LabeledContent("Dormiste", value: Sleep.format(minutes: a)) }
+                            if let n = s.sleepNeed { LabeledContent("Necesitas", value: Sleep.format(minutes: n)) }
+                            if let d = s.sleepDebt { LabeledContent("Deuda 7 días", value: Sleep.format(minutes: d)) }
+                            if let b = s.bedtime { LabeledContent("Dormir hoy", value: Sleep.clock(minutesAfterMidnight: b)) }
+                        }
+                        if s.stressPoints.count > 2 {
+                            Card(title: "Estrés", color: Palette.stress) {
+                                PhoneChart(points: s.stressPoints, color: Palette.stress).frame(height: 110)
+                            }
+                        }
+                    } else {
+                        ProgressView("Leyendo Salud…").padding(.top, 60)
+                    }
+                }
+                .padding()
+            }
+            .refreshable { await store.refresh() }
+            .navigationTitle("Pulso")
+        }
     }
 
-    private func load(askFirst: Bool) async {
-        guard HealthProbe.isAvailable else {
-            status = "Salud no disponible en este dispositivo"
-            return
+    func stat(_ label: String, _ value: String?, _ color: Color) -> some View {
+        HStack {
+            Text(label).foregroundStyle(.secondary)
+            Spacer()
+            Text(value ?? "—").bold().foregroundStyle(color)
         }
-        do {
-            if askFirst { try await HealthProbe.requestAuthorization() }
-            let hr = try await HealthProbe.latest(.heartRate, unit: HealthProbe.bpm)
-            let rhr = try await HealthProbe.latest(.restingHeartRate, unit: HealthProbe.bpm)
-            let variability = try await HealthProbe.latest(.heartRateVariabilitySDNN, unit: HealthProbe.ms)
-            heartRate = HealthProbe.format(hr)
-            restingHeartRate = HealthProbe.format(rhr)
-            hrv = HealthProbe.format(variability)
-            status = hr == nil ? "Sin datos todavía. ¿Diste permiso?" : "Leído a las \(Date().formatted(date: .omitted, time: .shortened))"
-        } catch {
-            status = "Error: \(error.localizedDescription)"
+        .font(.subheadline)
+    }
+}
+
+struct PhoneChart: View {
+    let points: [ChartPoint]
+    let color: Color
+    var body: some View {
+        Chart(points) { p in
+            AreaMark(x: .value("Hora", p.date), y: .value("Valor", p.value))
+                .foregroundStyle(LinearGradient(colors: [color.opacity(0.4), color.opacity(0)], startPoint: .top, endPoint: .bottom))
+                .interpolationMethod(.catmullRom)
+            LineMark(x: .value("Hora", p.date), y: .value("Valor", p.value))
+                .foregroundStyle(color)
+                .interpolationMethod(.catmullRom)
+        }
+        .chartYScale(domain: 0...100)
+    }
+}
+
+// MARK: - Profile
+
+struct ProfileTab: View {
+    @EnvironmentObject var store: AppStore
+    @State private var testing = false
+    @State private var hevyStatus: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                ProfileFields(profile: $store.state.profile)
+                Section("Gym") {
+                    Toggle("Descanso automático con vibración", isOn: $store.state.restTimerEnabled)
+                }
+                Section {
+                    SecureField("Llave de API de Hevy", text: $store.state.hevyKey)
+                    Button(testing ? "Probando…" : "Probar y conectar") {
+                        testing = true
+                        Task {
+                            do {
+                                try await HevyClient(apiKey: store.state.hevyKey).validate()
+                                await store.refreshHevyTemplates()
+                                hevyStatus = "Conectado. Tus entrenamientos se mandarán a Hevy."
+                            } catch {
+                                hevyStatus = error.localizedDescription
+                            }
+                            testing = false
+                        }
+                    }
+                    .disabled(store.state.hevyKey.isEmpty || testing)
+                    if let h = hevyStatus { Text(h).font(.footnote) }
+                } header: {
+                    Text("Hevy (opcional)")
+                } footer: {
+                    Text("Necesita Hevy Pro: la llave está en hevy.com → Settings → Developer. Con ella importas tus rutinas y cada entrenamiento del reloj aparece en Hevy.")
+                }
+                Section("Instalación") {
+                    Text(ProvisionInfo.summary)
+                    Text("Si la firma vence, abre el instalador en tu compu para renovarla. No pierdes datos: todo vive en Salud.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Perfil")
+            .onDisappear { Task { await store.refresh() } }
         }
     }
 }

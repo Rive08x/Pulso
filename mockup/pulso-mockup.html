@@ -1,0 +1,595 @@
+<title>Maqueta de Pulso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Manrope:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+/* Layout: watch on a lit stage (sticky on desktop) + guide of screens beside it; stacks on phones.
+   The watch itself is always a black OLED screen in a midnight case, so its colors are fixed. */
+:root{
+  --bg:#EEF3F3; --surface:#FFFFFF; --stage:#DFE8E9; --fg:#0D1B1E; --muted:#546769; --line:#D3DEDF;
+  --accent:#0B8F8C; --accent-ink:#FFFFFF;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:Manrope, "Segoe UI", system-ui, sans-serif;
+  --f-watch:ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif;
+  /* watch metric colors */
+  --w-energy:#33E0D2; --w-energy2:#7CF27E; --w-rec:#4CD964; --w-amber:#FFC23D; --w-strain:#FF9F0A;
+  --w-sleep:#8A84FF; --w-stress:#C46BF5; --w-food:#FF6F61; --w-heart:#FF375F; --w-gray:#8E8E93;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A1012; --surface:#121A1D; --stage:#0F181B; --fg:#E6EFF0; --muted:#8FA2A5; --line:#22302F;
+  --accent:#3AD3CC; --accent-ink:#04201F; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0A1012; --surface:#121A1D; --stage:#0F181B; --fg:#E6EFF0; --muted:#8FA2A5; --line:#22302F;
+  --accent:#3AD3CC; --accent-ink:#04201F; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--fg); font-family:var(--f-body); font-size:15px; line-height:1.5}
+.wrap{max-width:1120px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:32px 56px}
+header{display:grid; gap:6px; margin-bottom:28px; max-width:68ch}
+.eyebrow{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:700}
+h1{font-family:var(--f-display); font-size:clamp(40px, 7vw, 64px); line-height:1; margin:0; letter-spacing:-.02em; text-wrap:balance}
+.lede{color:var(--muted); margin:6px 0 0; font-size:16px}
+.note{display:inline-flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted)}
+.note::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--w-amber)}
+
+.grid{display:grid; grid-template-columns:minmax(0, 480px) minmax(0, 1fr); gap:36px; align-items:start}
+@media (max-width: 880px){ .grid{grid-template-columns:minmax(0,1fr)} .stage{position:static !important} }
+
+.stage{position:sticky; top:calc(env(safe-area-inset-top, 0px) + 16px); background:var(--stage); border-radius:28px; padding:28px 16px 20px; display:flex; flex-direction:column; align-items:center; gap:18px}
+.watch-box{position:relative}
+.watch{position:absolute; left:0; top:0; width:204px; height:289px; transform-origin:0 0; outline:none}
+.watch:focus-visible .case{box-shadow:0 0 0 3px var(--accent)}
+.strap{position:absolute; left:36px; width:132px; background:linear-gradient(90deg,#1b1d21,#2a2d33 50%,#1b1d21); }
+.strap.top{top:0; height:44px; border-radius:18px 18px 0 0}
+.strap.bot{bottom:0; height:44px; border-radius:0 0 18px 18px}
+.case{position:absolute; left:6px; top:32px; width:190px; height:225px; border-radius:48px; background:linear-gradient(145deg,#3a3e45,#1d1f23 60%,#2b2e34); box-shadow:inset 0 1px 1px rgba(255,255,255,.18), 0 18px 40px rgba(0,0,0,.35)}
+.glass{position:absolute; left:6px; top:6px; width:178px; height:213px; border-radius:42px; background:#050505}
+.crown{position:absolute; left:192px; top:88px; width:10px; height:28px; border-radius:4px; background:repeating-linear-gradient(180deg,#5a5f67 0 2px,#2f3237 2px 3.5px); cursor:ns-resize; touch-action:none; box-shadow:inset -1px 0 1px rgba(0,0,0,.5)}
+.crown:hover{filter:brightness(1.25)}
+.sidebtn{position:absolute; left:194px; top:132px; width:5px; height:34px; border-radius:3px; background:#2b2e33}
+
+.scr{position:absolute; left:14px; top:46px; width:162px; height:197px; border-radius:34px; overflow:hidden; background:#000; color:#fff; font-family:var(--f-watch); font-variant-numeric:tabular-nums; user-select:none; -webkit-user-select:none; touch-action:none; transition:filter .4s}
+.scr.aod{filter:brightness(.5) saturate(.55)}
+.clock{position:absolute; top:6px; right:14px; font-size:13px; font-weight:700; z-index:6}
+.pages{position:absolute; inset:0; transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.page{position:absolute; left:0; width:162px; height:197px; padding:6px 13px 8px 11px}
+.pt{font-size:13px; font-weight:700; height:18px}
+.dots{position:absolute; right:4px; top:50%; transform:translateY(-50%); display:grid; gap:3px; z-index:6}
+.dots i{width:3px; height:3px; border-radius:2px; background:#555; transition:height .3s, background .3s}
+.dots i.on{height:9px; background:#ddd}
+.big{font-size:36px; font-weight:800; line-height:1; letter-spacing:-.02em}
+.small{font-size:10px; color:var(--w-gray)}
+.row{display:flex; justify-content:space-between; align-items:baseline; gap:6px}
+.btn{display:flex; align-items:center; justify-content:center; width:100%; height:30px; border:0; border-radius:15px; font:700 13px var(--f-watch); color:#000; cursor:pointer}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid #fff; outline-offset:1px}
+
+/* Hoy */
+.hoy-top{display:flex; gap:7px; align-items:center; margin-top:1px}
+.ringwrap{position:relative; flex:none}
+.ringwrap .in{position:absolute; inset:0; display:grid; place-content:center; text-align:center}
+.minis{display:grid; gap:3px; flex:1; min-width:0}
+.mini{display:flex; align-items:center; gap:5px}
+.mini b{font-size:15px; line-height:1}
+.mini span{display:block; font-size:9.5px; color:var(--w-gray); line-height:1.1}
+.coach{margin-top:6px; background:rgba(255,255,255,.09); border-radius:12px; padding:5px 9px; font-size:11.5px; line-height:1.25}
+.coach b{color:var(--w-food)}
+
+/* lists */
+.list{display:grid; margin-top:6px}
+.list .row{padding:4px 0; border-bottom:1px solid rgba(255,255,255,.08); font-size:12px}
+.list .row:last-child{border-bottom:0}
+.list .row span{color:#cfcfd4}
+.list .row b{font-size:12.5px}
+.up{color:var(--w-rec)} .down{color:var(--w-rec)} .flat{color:var(--w-gray)} .bad{color:var(--w-strain)}
+
+.chip{display:inline-block; font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:8px}
+
+/* sub views */
+.sub{position:absolute; inset:0; background:#000; padding:6px 11px 8px; transform:translateX(100%); transition:transform .35s cubic-bezier(.2,.8,.2,1); z-index:8}
+.sub.on{transform:none}
+.back{background:none; border:0; color:inherit; font:700 13px var(--f-watch); padding:0; cursor:pointer; display:flex; gap:3px; align-items:center}
+.fields{display:grid; grid-template-columns:1.25fr 1fr; gap:6px; margin-top:6px}
+.field{border:2px solid #333; border-radius:12px; padding:4px 6px; text-align:center; cursor:pointer; background:#111}
+.field.on{border-color:var(--w-strain); background:#1d1408}
+.field b{display:block; font-size:24px; line-height:1.1}
+.field span{font-size:9.5px; color:var(--w-gray)}
+.heart{color:var(--w-heart); font-size:12px; font-weight:700}
+.heart i{display:inline-block; font-style:normal; animation:beat 1s infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.3)}30%{transform:scale(1)}}
+
+.face{position:absolute; inset:0; background:#000; z-index:9; padding:10px 12px; opacity:0; pointer-events:none; transition:opacity .35s}
+.face.on{opacity:1; pointer-events:auto}
+.face .time{font-size:46px; font-weight:800; line-height:1; text-align:right; letter-spacing:-.03em}
+.face .date{font-size:12px; font-weight:700; color:var(--w-energy); text-align:right}
+.rect{margin-top:10px; background:rgba(255,255,255,.1); border-radius:14px; padding:6px 9px; cursor:pointer; border:0; width:100%; text-align:left; color:#fff; font-family:var(--f-watch)}
+.rect .t{font-size:10px; font-weight:800; color:var(--w-energy); letter-spacing:.05em}
+
+.toast{position:absolute; left:8px; right:8px; bottom:8px; background:rgba(38,38,40,.97); border-radius:12px; padding:6px 9px; font-size:11.5px; line-height:1.25; z-index:12; transform:translateY(130%); transition:transform .3s}
+.toast.on{transform:none}
+
+.foodgrid{display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:6px}
+.food{height:26px; border:0; border-radius:13px; background:#2a1513; color:#ffd6d1; font:700 11px var(--f-watch); cursor:pointer}
+.food.main{grid-column:span 2; background:var(--w-food); color:#1b0603; font-size:12px}
+.food:active{transform:scale(.96)}
+
+/* stage controls */
+.controls{display:flex; flex-wrap:wrap; justify-content:center; gap:8px}
+.ctl{border:1px solid var(--line); background:var(--surface); color:var(--fg); font:600 13px var(--f-body); padding:8px 12px; border-radius:999px; cursor:pointer}
+.ctl:hover{border-color:var(--accent)}
+.ctl:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.ctl[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.hint{font-size:13px; color:var(--muted); text-align:center; max-width:40ch; margin:0}
+
+/* guide */
+.guide{display:grid; gap:10px}
+.guide h2{font-family:var(--f-display); font-size:22px; margin:0 0 4px}
+.item{display:grid; grid-template-columns:12px minmax(0,1fr); gap:4px 12px; text-align:left; width:100%; background:var(--surface); color:var(--fg); border:1px solid var(--line); border-radius:16px; padding:14px 16px; cursor:pointer; font:inherit}
+.item:hover{border-color:var(--accent)}
+.item:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.item.on{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+.item .dot{width:12px; height:12px; border-radius:50%; margin-top:5px}
+.item strong{font-size:16px}
+.item p{grid-column:2; margin:0; color:var(--muted); font-size:14px}
+.tags{grid-column:2; display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
+.tag{font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted)}
+.tag.m{border-color:color-mix(in srgb, var(--w-rec) 55%, var(--line)); color:var(--fg)}
+.tag.e{border-color:color-mix(in srgb, var(--w-amber) 70%, var(--line)); color:var(--fg)}
+.facts{margin-top:14px; display:grid; gap:10px; grid-template-columns:repeat(auto-fit, minmax(220px,1fr))}
+.fact{border-radius:16px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); font-size:14px; color:var(--muted)}
+.fact b{display:block; color:var(--fg); font-size:15px; margin-bottom:2px}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gE" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33E0D2"/><stop offset="1" stop-color="#7CF27E"/></linearGradient>
+    <linearGradient id="gEa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33E0D2" stop-opacity=".45"/><stop offset="1" stop-color="#33E0D2" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gSa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C46BF5" stop-opacity=".45"/><stop offset="1" stop-color="#C46BF5" stop-opacity="0"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Apple Watch SE 3 · 40 mm</div>
+    <h1>Pulso</h1>
+    <p class="lede">Así se vería en tu reloj, al tamaño real de la pantalla de 40 mm. Gira la corona con la rueda del mouse (o arrástrala con el dedo) para cambiar de pantalla, y pica los botones como en el reloj.</p>
+    <span class="note">Maqueta con datos de ejemplo: los números de verdad salen de tu reloj.</span>
+  </header>
+
+  <div class="grid">
+    <section class="stage" aria-label="Reloj de prueba">
+      <div class="watch-box" id="watchBox">
+        <div class="watch" id="watch" tabindex="0" aria-label="Reloj: flechas arriba y abajo para cambiar de pantalla">
+          <div class="strap top"></div><div class="strap bot"></div>
+          <div class="case"><div class="glass"></div></div>
+          <div class="crown" id="crown" title="Corona: gírala (rueda o arrastrar) o pícale para ir a la carátula"></div>
+          <div class="sidebtn"></div>
+
+          <div class="scr" id="scr">
+            <div class="clock">9:41</div>
+            <div class="dots" id="dots"></div>
+
+            <div class="pages" id="pages">
+              <!-- 0 Hoy -->
+              <div class="page" style="top:0">
+                <div class="pt" style="color:var(--w-energy)">Pulso</div>
+                <div class="hoy-top">
+                  <div class="ringwrap" id="hoyRing"><div class="in"><div style="font-size:26px;font-weight:800;line-height:1">79</div><div style="font-size:8.5px;font-weight:800;letter-spacing:.06em;color:var(--w-energy)">ENERGÍA</div></div></div>
+                  <div class="minis" id="hoyMinis"></div>
+                </div>
+                <div class="coach" id="coach"></div>
+              </div>
+
+              <!-- 1 Energía -->
+              <div class="page" style="top:197px">
+                <div class="pt" style="color:var(--w-energy)">Energía</div>
+                <div class="row" style="justify-content:flex-start;gap:6px;align-items:flex-end"><span class="big">79</span><span class="small" style="padding-bottom:4px">de 100 · bien</span></div>
+                <div id="eChart" style="margin-top:4px"></div>
+                <div class="list" style="margin-top:2px">
+                  <div class="row"><span>Sueño</span><b class="up">+57</b></div>
+                  <div class="row"><span>Traslado y café</span><b class="bad">−5</b></div>
+                  <div class="row"><span>Mañana activa</span><b class="bad">−4</b></div>
+                </div>
+              </div>
+
+              <!-- 2 Recuperación -->
+              <div class="page" style="top:394px">
+                <div class="pt" style="color:var(--w-rec)">Recuperación</div>
+                <div class="row" style="justify-content:flex-start;gap:6px;align-items:flex-end"><span class="big" style="color:var(--w-rec)">82</span><span class="small" style="padding-bottom:4px">%</span><span class="chip" style="background:#173d1f;color:var(--w-rec);margin-left:auto;margin-bottom:6px">Lista</span></div>
+                <div class="list">
+                  <div class="row"><span>VFC (HRV)</span><b>61 ms <span class="up">↑</span></b></div>
+                  <div class="row"><span>FC reposo</span><b>53 lpm <span class="down">↓</span></b></div>
+                  <div class="row"><span>Temp. muñeca</span><b>−0.1 °C <span class="flat">=</span></b></div>
+                  <div class="row"><span>Respiración</span><b>14.1 rpm <span class="flat">=</span></b></div>
+                </div>
+                <div class="small" style="margin-top:4px">Contra tu promedio de 60 días</div>
+              </div>
+
+              <!-- 3 Sueño -->
+              <div class="page" style="top:591px">
+                <div class="pt" style="color:var(--w-sleep)">Sueño</div>
+                <div class="row" style="justify-content:flex-start;gap:10px;align-items:center"><span class="big" style="color:var(--w-sleep)">88</span><div><div style="font-size:14px;font-weight:800;line-height:1.1">7 h 32 m</div><div class="small">de 7 h 50 m que necesitas</div></div></div>
+                <div id="sleepBar" style="margin-top:7px"></div>
+                <div class="list" style="margin-top:4px">
+                  <div class="row"><span>Deuda (7 días)</span><b style="color:var(--w-amber)">1 h 05 m</b></div>
+                  <div class="row"><span>Dormir hoy a las</span><b>22:40</b></div>
+                </div>
+              </div>
+
+              <!-- 4 Estrés -->
+              <div class="page" style="top:788px">
+                <div class="pt" style="color:var(--w-stress)">Estrés</div>
+                <div class="row" style="justify-content:flex-start;gap:8px;align-items:flex-end"><span class="big">28</span><span class="chip" style="background:#2c1838;color:var(--w-stress);margin-bottom:6px">Bajo</span></div>
+                <div id="sChart" style="margin-top:4px"></div>
+                <div class="small" style="margin:2px 0 6px">Pico a las 8:20 (55)</div>
+                <button class="btn" style="background:var(--w-stress)" data-act="stress">Medir ahora</button>
+              </div>
+
+              <!-- 5 Gym -->
+              <div class="page" style="top:985px">
+                <div class="pt" style="color:var(--w-strain)">Gym</div>
+                <div style="font-size:15px;font-weight:800;line-height:1.1">Pierna A</div>
+                <div class="small">4 ejercicios · 13 series · ~55 min</div>
+                <div class="list" id="gymList"></div>
+                <button class="btn" style="background:var(--w-strain);margin-top:5px" data-act="gym">Empezar</button>
+              </div>
+
+              <!-- 6 Comida -->
+              <div class="page" style="top:1182px">
+                <div class="pt" style="color:var(--w-food)">Comida</div>
+                <div id="foodRings" style="display:flex;justify-content:space-around;margin-top:2px"></div>
+                <div class="foodgrid">
+                  <button class="food main" data-food="120,30,Proteína 30 g">+ Proteína 30 g</button>
+                  <button class="food" data-food="215,19,Huevos ×3">Huevos ×3</button>
+                  <button class="food" data-food="250,46,Pollo 150 g">Pollo 150 g</button>
+                  <button class="food" data-food="230,8,Avena 60 g">Avena 60 g</button>
+                  <button class="food" data-food="0,0,Agua 250 ml">Agua 250 ml</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gym logger -->
+            <div class="sub" id="subLog">
+              <div class="row"><button class="back" data-act="endgym" style="color:var(--w-strain)">‹ <span id="logName">Sentadilla</span></button></div>
+              <div class="row" style="margin-top:2px"><span class="small" id="logSet">Serie 1 de 4</span><span class="heart"><i>♥</i> <span id="hr">128</span></span></div>
+              <div class="fields">
+                <div class="field on" data-focus="w"><b id="logW">82.5</b><span>kg</span></div>
+                <div class="field" data-focus="r"><b id="logR">8</b><span>reps</span></div>
+              </div>
+              <div class="small" style="text-align:center;margin:5px 0 6px">Gira la corona para cambiar</div>
+              <button class="btn" style="background:var(--w-rec)" data-act="setdone">Serie hecha ✓</button>
+              <div class="small" style="text-align:center;margin-top:4px">o haz doble toque con los dedos</div>
+            </div>
+
+            <!-- Rest -->
+            <div class="sub" id="subRest">
+              <div class="pt" style="color:var(--w-strain)">Descanso</div>
+              <div style="display:flex;justify-content:center;margin-top:2px"><div class="ringwrap" id="restRing"></div></div>
+              <div class="small" style="text-align:center;margin-top:4px" id="restNext"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+                <button class="btn" style="background:#3a2a10;color:var(--w-strain);height:28px" data-act="rest30">+30 s</button>
+                <button class="btn" style="background:var(--w-strain);height:28px" data-act="restskip">Saltar</button>
+              </div>
+            </div>
+
+            <!-- Gym summary -->
+            <div class="sub" id="subDone">
+              <div class="pt" style="color:var(--w-strain)">¡Bien hecho!</div>
+              <div class="small" style="margin-bottom:4px">Guardado en Salud y en tus anillos</div>
+              <div class="list" id="doneList"></div>
+              <button class="btn" style="background:var(--w-strain);margin-top:6px" data-act="closedone">Listo</button>
+            </div>
+
+            <!-- Stress measure -->
+            <div class="sub" id="subStress">
+              <div class="row"><button class="back" data-act="closestress" style="color:var(--w-stress)">‹ Medir estrés</button></div>
+              <div id="stressBody"></div>
+            </div>
+
+            <!-- Watch face -->
+            <div class="face" id="face">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div class="ringwrap" id="faceRing"><div class="in"><div style="font-size:15px;font-weight:800">79</div></div></div>
+                <div><div class="date">LUN 30</div><div class="time">9:41</div></div>
+              </div>
+              <button class="rect" data-act="openapp">
+                <div class="t">PULSO</div>
+                <div style="font-size:13px;font-weight:800;line-height:1.25">Energía 79 · <span style="color:var(--w-rec)">Recup. 82</span></div>
+                <div style="font-size:11px;color:#cfcfd4" id="faceFood"></div>
+              </button>
+              <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;font-weight:700">
+                <span style="color:var(--w-heart)">♥ 64</span><span style="color:var(--w-sleep)">Sueño 88</span><span style="color:var(--w-strain)">Gym hoy</span>
+              </div>
+            </div>
+
+            <div class="toast" id="toast"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctl" id="bUp" aria-label="Pantalla anterior">▲ Arriba</button>
+        <button class="ctl" id="bDown" aria-label="Pantalla siguiente">▼ Abajo</button>
+        <button class="ctl" id="bFace">Carátula</button>
+        <button class="ctl" id="bAod" aria-pressed="false">Siempre encendida</button>
+      </div>
+      <p class="hint">En el reloj de verdad todo esto se hace con la corona y con un toque. Nada está a más de dos toques.</p>
+    </section>
+
+    <section class="guide" aria-label="Pantallas">
+      <h2>Las pantallas</h2>
+      <div class="legend"><span><i class="tag m">Medido</i> lo mide el sensor del reloj</span><span><i class="tag e">Estimado</i> lo calcula Pulso con tus datos</span></div>
+      <div id="guide" class="guide"></div>
+
+      <div class="facts">
+        <div class="fact"><b>Se calibra contigo</b>Al instalarla lee tu historial de Salud, así que funciona desde el primer día. Las primeras dos semanas Energía y Estrés dicen "calibrando" mientras aprenden tus números.</div>
+        <div class="fact"><b>Lo que el SE 3 no puede</b>No tiene sensor de oxígeno en sangre ni electrocardiograma. Ninguna app puede medir eso en este modelo.</div>
+        <div class="fact"><b>Todo se queda en tu reloj</b>Tus datos viven en el reloj y en la app Salud de tu iPhone. No se suben a ningún lado.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const C = {energy:'#33E0D2', rec:'#4CD964', strain:'#FF9F0A', sleep:'#8A84FF', stress:'#C46BF5', food:'#FF6F61', heart:'#FF375F'};
+
+  function ring(d, sw, pct, color, stroke) {
+    const r = (d - sw) / 2, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, pct)));
+    return `<svg width="${d}" height="${d}" viewBox="0 0 ${d} ${d}" aria-hidden="true">
+      <circle cx="${d/2}" cy="${d/2}" r="${r}" fill="none" stroke="${color}" stroke-opacity=".22" stroke-width="${sw}"/>
+      <circle cx="${d/2}" cy="${d/2}" r="${r}" fill="none" stroke="${stroke || color}" stroke-width="${sw}" stroke-linecap="round"
+        stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 ${d/2} ${d/2})" style="transition:stroke-dashoffset .6s"/></svg>`;
+  }
+  function smooth(p) {
+    let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+    for (let i = 0; i < p.length - 1; i++) {
+      const p0 = p[i-1] || p[i], p1 = p[i], p2 = p[i+1], p3 = p[i+2] || p2;
+      d += ` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+  function chart({data, x0, x1, labels, color, area, band, W = 140, H = 44}) {
+    const X = t => (t - x0) / (x1 - x0) * W, Y = v => 2 + (H - 4) * (1 - v / 100);
+    const pts = data.map(([t, v]) => [X(t), Y(v)]);
+    const line = smooth(pts), last = pts[pts.length - 1];
+    const grid = [25, 50, 75].map(v => `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#fff" stroke-opacity=".08" stroke-width=".6"/>`).join('');
+    const bandRect = band ? `<rect x="${X(band[0])}" y="0" width="${X(band[1]) - X(band[0])}" height="${H}" fill="${C.sleep}" fill-opacity=".14" rx="3"/>` : '';
+    const lab = labels.map(([t, s], i) => `<text x="${X(t)}" y="${H + 9}" fill="#8E8E93" font-size="7.5" text-anchor="${i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'}">${s}</text>`).join('');
+    return `<svg width="${W}" height="${H + 11}" viewBox="0 0 ${W} ${H + 11}" aria-hidden="true">${bandRect}${grid}
+      <path d="${line} L${last[0]},${H} L${pts[0][0]},${H} Z" fill="url(#${area})"/>
+      <path d="${line}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="${last[0]}" cy="${last[1]}" r="2.8" fill="#fff" stroke="${color}" stroke-width="1.5"/>${lab}</svg>`;
+  }
+
+  // ---------- state ----------
+  const PAGES = [
+    {k:'hoy', n:'Hoy', c:C.energy, d:'Tu día en un vistazo: Energía, recuperación, esfuerzo y sueño, y una sola recomendación clara.', t:[['e','Estimado'],['m','Medido']]},
+    {k:'energia', n:'Energía', c:C.energy, d:'Cuánta pila te queda, qué te la gastó y qué te la recargó. Va de ~85 al despertar a ~30 en la noche.', t:[['e','Estimado con FC, VFC, sueño y movimiento']]},
+    {k:'recuperacion', n:'Recuperación', c:C.rec, d:'Qué tan listo está tu cuerpo para entrenar, comparado contra tus propios 60 días.', t:[['m','VFC'],['m','FC en reposo'],['m','Temperatura'],['m','Respiración']]},
+    {k:'sueno', n:'Sueño', c:C.sleep, d:'Puntaje, fases, cuánto te falta dormir esta semana y a qué hora acostarte hoy.', t:[['m','Fases de sueño'],['e','Necesidad y deuda']]},
+    {k:'estres', n:'Estrés', c:C.stress, d:'Tu estrés del día solo en ratos sin movimiento, y un botón para medirlo en 60 segundos.', t:[['e','Estimado con FC y VFC']]},
+    {k:'gym', n:'Gym', c:C.strain, d:'Tu rutina con el peso sugerido, registro con la corona, doble toque para marcar la serie y descanso con vibración.', t:[['m','FC en vivo'],['m','Calorías'],['e','Progresión de peso']]},
+    {k:'comida', n:'Comida', c:C.food, d:'Calorías y proteína del día para ganar músculo. Registras con un toque y se guarda en Salud.', t:[['e','Meta que se ajusta cada semana']]},
+  ];
+  const EX = [
+    {n:'Sentadilla', sets:4, w:82.5, r:8, rest:150, up:true},
+    {n:'Peso muerto rumano', sets:3, w:70, r:10, rest:120},
+    {n:'Prensa', sets:3, w:160, r:12, rest:90},
+    {n:'Curl femoral', sets:3, w:40, r:12, rest:90},
+  ];
+  const S = {page:0, face:false, sub:null, aod:false, kcal:980, kcalGoal:2950, prot:55, protGoal:150, water:0.5,
+             g:{ex:0, set:1, w:82.5, r:8, focus:'w', log:[], rest:0, restTotal:0}};
+  let restTimer = null, hrTimer = null, stressTimer = null, toastTimer = null;
+
+  // ---------- static renders ----------
+  $('#hoyRing').insertAdjacentHTML('afterbegin', ring(78, 9, .79, C.energy, 'url(#gE)'));
+  $('#hoyMinis').innerHTML = [[.82, C.rec, 82, 'Recup.'], [.12, C.strain, 12, 'Esfuerzo'], [.88, C.sleep, 88, 'Sueño']]
+    .map(([p, c, v, l]) => `<div class="mini">${ring(22, 4, p, c)}<div><b style="color:${c}">${v}</b><span>${l}</span></div></div>`).join('');
+  $('#faceRing').insertAdjacentHTML('afterbegin', ring(42, 5, .79, C.energy, 'url(#gE)'));
+  $('#eChart').innerHTML = chart({data:[[0,34],[.5,31],[1,33],[2,40],[3,48],[4,57],[5,65],[6,72],[7,79],[8,85],[8.67,88],[9.5,86],[10.3,81],[11,80],[11.68,79]],
+    x0:0, x1:12, labels:[[0,'22 h'],[4,'2 h'],[8,'6 h'],[12,'10 h']], color:C.energy, area:'gEa', band:[.75, 8.67]});
+  $('#sChart').innerHTML = chart({data:[[6.67,18],[7,20],[7.5,25],[8,40],[8.33,55],[8.67,48],[9,30],[9.33,26],[9.68,28]],
+    x0:6.5, x1:10, labels:[[6.5,'6:30'],[8,'8 h'],[10,'10 h']], color:C.stress, area:'gSa'});
+  (() => {
+    const ph = [['Despierto', 19, '#FF7A6B'], ['REM', 101, '#6AC4FF'], ['Básico', 260, '#3D7BFF'], ['Profundo', 72, '#7B6CFF']];
+    const tot = ph.reduce((a, p) => a + p[1], 0), fmt = m => m >= 60 ? `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}` : `${m} m`;
+    let x = 0;
+    const bar = ph.map(([, m, c]) => { const w = m / tot * 140; const r = `<rect x="${x + .5}" y="0" width="${Math.max(1, w - 1)}" height="9" rx="2" fill="${c}"/>`; x += w; return r; }).join('');
+    $('#sleepBar').innerHTML = `<svg width="140" height="9" aria-hidden="true">${bar}</svg>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;margin-top:4px">${ph.map(([n, m, c]) =>
+        `<div style="font-size:9.5px;display:flex;gap:4px;align-items:center;color:#cfcfd4"><i style="width:6px;height:6px;border-radius:2px;background:${c}"></i>${n} <b style="color:#fff;margin-left:auto">${fmt(m)}</b></div>`).join('')}</div>`;
+  })();
+  $('#gymList').innerHTML = EX.map(e => `<div class="row"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e.n}</span><b${e.up ? ' style="color:var(--w-strain)"' : ''}>${e.w} kg${e.up ? ' ↑' : ''}</b></div>`).join('');
+  $('#dots').innerHTML = PAGES.map(() => '<i></i>').join('');
+  $('#guide').innerHTML = [{k:'face', n:'Carátula', c:C.energy, d:'Tus números sin abrir la app: Energía, Recuperación y lo que te falta comer. Pícale y se abre Pulso.', t:[['e','Complicación']]}, ...PAGES]
+    .map((p, i) => `<button class="item" data-go="${i - 1}"><span class="dot" style="background:${p.c}"></span><strong>${p.n}</strong><p>${p.d}</p><span class="tags">${p.t.map(([k, s]) => `<span class="tag ${k}">${s}</span>`).join('')}</span></button>`).join('');
+
+  // ---------- dynamic ----------
+  function renderFood() {
+    const left = Math.max(0, S.protGoal - S.prot);
+    $('#foodRings').innerHTML = [[S.kcal / S.kcalGoal, C.food, S.kcal.toLocaleString('es-MX'), `de ${S.kcalGoal.toLocaleString('es-MX')} kcal`], [S.prot / S.protGoal, C.food, S.prot + ' g', `de ${S.protGoal} g proteína`]]
+      .map(([p, c, v, l]) => `<div style="text-align:center"><div class="ringwrap">${ring(44, 6, p, c)}<div class="in" style="font-size:11px;font-weight:800">${v}</div></div><div class="small" style="margin-top:1px">${l}</div></div>`).join('');
+    $('#coach').innerHTML = left > 0
+      ? `Hoy toca pierna pesada. Te faltan <b>${left} g</b> de proteína.`
+      : `Hoy toca pierna pesada. <b>Ya llegaste</b> a tu proteína.`;
+    $('#faceFood').textContent = `Faltan ${Math.max(0, S.kcalGoal - S.kcal).toLocaleString('es-MX')} kcal · ${left} g prot.`;
+  }
+  function render() {
+    $('#pages').style.transform = `translateY(${-S.page * 197}px)`;
+    document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i === S.page));
+    $('#face').classList.toggle('on', S.face);
+    ['Log', 'Rest', 'Done', 'Stress'].forEach(n => $('#sub' + n).classList.toggle('on', S.sub === n));
+    document.querySelectorAll('.item').forEach(b => b.classList.toggle('on', S.face ? b.dataset.go === '-1' : (!S.face && +b.dataset.go === S.page)));
+    $('#bFace').textContent = S.face ? 'Abrir Pulso' : 'Carátula';
+  }
+  function go(i) { S.face = false; closeSubs(); S.page = Math.max(0, Math.min(PAGES.length - 1, i)); render(); }
+  function closeSubs() { if (S.sub === 'Stress') stopStress(); if (S.sub === 'Rest') clearInterval(restTimer); S.sub = null; }
+  function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1800); }
+  function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+  // ---------- gym ----------
+  function startGym() {
+    S.g = {ex:0, set:1, w:EX[0].w, r:EX[0].r, focus:'w', log:[], start:Date.now()};
+    S.sub = 'Log'; renderLog(); render();
+    clearInterval(hrTimer); let hr = 118;
+    hrTimer = setInterval(() => { hr = Math.max(105, Math.min(152, hr + Math.round(Math.random() * 8 - 3))); $('#hr').textContent = hr; }, 1000);
+  }
+  function renderLog() {
+    const e = EX[S.g.ex];
+    $('#logName').textContent = e.n;
+    $('#logSet').textContent = `Serie ${S.g.set} de ${e.sets}`;
+    $('#logW').textContent = S.g.w % 1 ? S.g.w.toFixed(1) : S.g.w;
+    $('#logR').textContent = S.g.r;
+    document.querySelectorAll('.field').forEach(f => f.classList.toggle('on', f.dataset.focus === S.g.focus));
+  }
+  function crownAdjust(dir) {
+    if (S.g.focus === 'w') S.g.w = Math.max(0, S.g.w + dir * 2.5); else S.g.r = Math.max(1, S.g.r + dir);
+    renderLog();
+  }
+  function setDone() {
+    const e = EX[S.g.ex];
+    S.g.log.push({w:S.g.w, r:S.g.r});
+    buzz(40);
+    let next;
+    if (S.g.set < e.sets) { S.g.set++; next = `Serie ${S.g.set} · ${S.g.w} kg × ${S.g.r}`; }
+    else if (S.g.ex < EX.length - 1) { S.g.ex++; S.g.set = 1; S.g.w = EX[S.g.ex].w; S.g.r = EX[S.g.ex].r; next = `Sigue: ${EX[S.g.ex].n}`; }
+    else { endGym(); return; }
+    startRest(e.rest, next);
+  }
+  function startRest(sec, next) {
+    S.sub = 'Rest'; S.g.rest = sec; S.g.restTotal = sec; $('#restNext').textContent = next; drawRest(); render();
+    clearInterval(restTimer);
+    restTimer = setInterval(() => {   // 6× speed so the demo doesn't take minutes
+      S.g.rest--; drawRest();
+      if (S.g.rest <= 0) { clearInterval(restTimer); buzz([120, 80, 120]); toast('<b style="color:var(--w-strain)">¡A darle!</b> Se acabó el descanso'); S.sub = 'Log'; renderLog(); render(); }
+    }, 1000 / 6);
+  }
+  function drawRest() {
+    const s = Math.max(0, S.g.rest);
+    $('#restRing').innerHTML = ring(92, 9, s / S.g.restTotal, C.strain) +
+      `<div class="in"><div style="font-size:26px;font-weight:800">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</div><div class="small">vibra al terminar</div></div>`;
+  }
+  function endGym() {
+    clearInterval(restTimer); clearInterval(hrTimer);
+    const sets = S.g.log.length, vol = S.g.log.reduce((a, s) => a + s.w * s.r, 0);
+    const min = Math.max(1, sets * 3 + 2);
+    $('#doneList').innerHTML = [['Series', sets], ['Volumen', vol.toLocaleString('es-MX') + ' kg'], ['Duración', min + ' min'], ['Calorías', Math.round(min * 6.5) + ' kcal'], ['FC promedio', '124 lpm']]
+      .map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join('');
+    S.sub = 'Done'; render();
+  }
+
+  // ---------- stress ----------
+  function startStress() {
+    S.sub = 'Stress'; render();
+    let t = 60, hr = 69;
+    const draw = () => {
+      $('#stressBody').innerHTML = `<div style="display:flex;justify-content:center;margin-top:4px"><div class="ringwrap">${ring(96, 8, (60 - t) / 60, C.stress)}
+        <div class="in"><div class="heart" style="font-size:22px"><i>♥</i> ${hr}</div><div class="small">${t} s</div></div></div></div>
+        <div class="small" style="text-align:center;margin-top:6px">Quédate quieto y respira normal</div>`;
+    };
+    draw(); clearInterval(stressTimer);
+    stressTimer = setInterval(() => {   // 4× speed for the demo
+      t--; hr = Math.max(63, Math.min(74, hr + Math.round(Math.random() * 4 - 2)));
+      if (t <= 0) {
+        clearInterval(stressTimer); buzz(80);
+        $('#stressBody').innerHTML = `<div class="row" style="justify-content:flex-start;gap:8px;align-items:flex-end;margin-top:6px"><span class="big">24</span><span class="chip" style="background:#2c1838;color:var(--w-stress);margin-bottom:6px">Bajo</span></div>
+          <div class="list"><div class="row"><span>FC promedio</span><b>68 lpm</b></div><div class="row"><span>Tu base</span><b>65 lpm</b></div><div class="row"><span>Variación</span><b class="up">Estable</b></div></div>
+          <button class="btn" style="background:var(--w-stress);margin-top:6px" data-act="closestress">Listo</button>`;
+        return;
+      }
+      draw();
+    }, 250);
+  }
+  function stopStress() { clearInterval(stressTimer); }
+
+  // ---------- input ----------
+  function scrollStep(dir) {
+    if (S.sub === 'Log') return crownAdjust(-dir);
+    if (S.sub || S.face) return;
+    go(S.page + dir);
+  }
+  function crownPress() { if (S.sub) { closeSubs(); render(); return; } S.face = !S.face; render(); }
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'), f = e.target.closest('[data-food]'), fo = e.target.closest('[data-focus]'), g = e.target.closest('[data-go]');
+    if (a) {
+      const act = a.dataset.act;
+      if (act === 'gym') startGym();
+      else if (act === 'setdone') setDone();
+      else if (act === 'endgym') endGym();
+      else if (act === 'closedone') { S.sub = null; render(); toast('Entrenamiento guardado en Salud'); }
+      else if (act === 'rest30') { S.g.rest += 30; S.g.restTotal += 30; drawRest(); }
+      else if (act === 'restskip') { S.g.rest = 1; }
+      else if (act === 'stress') startStress();
+      else if (act === 'closestress') { stopStress(); S.sub = null; render(); }
+      else if (act === 'openapp') go(0);
+    } else if (f) {
+      const [k, p, ...l] = f.dataset.food.split(','), label = l.join(',');
+      if (label.startsWith('Agua')) { S.water = +(S.water + .25).toFixed(2); toast(`Agua: ${S.water.toFixed(2)} de 3 L`); }
+      else { S.kcal += +k; S.prot += +p; toast(`${label} · <b style="color:var(--w-food)">+${p} g</b> proteína, +${k} kcal`); }
+      buzz(25); renderFood();
+    } else if (fo) { S.g.focus = fo.dataset.focus; renderLog(); }
+    else if (g) { const i = +g.dataset.go; if (i < 0) { closeSubs(); S.face = true; render(); } else go(i); }
+  });
+
+  const watch = $('#watch');
+  let acc = 0, lastStep = 0;
+  watch.addEventListener('wheel', e => {
+    e.preventDefault();
+    acc += e.deltaY;
+    const now = Date.now(), th = S.sub === 'Log' ? 40 : 60;
+    if (Math.abs(acc) >= th && (S.sub === 'Log' || now - lastStep > 380)) { scrollStep(Math.sign(acc)); acc = 0; lastStep = now; }
+  }, {passive:false});
+  watch.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); scrollStep(1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); scrollStep(-1); }
+    if (e.key === 'Escape') { e.preventDefault(); crownPress(); }
+  });
+
+  // crown: drag to rotate, tap to press
+  const crown = $('#crown');
+  let cy = null, cMoved = false;
+  crown.addEventListener('pointerdown', e => { cy = e.clientY; cMoved = false; crown.setPointerCapture(e.pointerId); });
+  crown.addEventListener('pointermove', e => {
+    if (cy === null) return;
+    const dy = e.clientY - cy, th = S.sub === 'Log' ? 10 : 24;
+    if (Math.abs(dy) > th) { scrollStep(dy > 0 ? 1 : -1); cy = e.clientY; cMoved = true; }
+  });
+  crown.addEventListener('pointerup', () => { if (!cMoved) crownPress(); cy = null; });
+
+  // swipe on the screen
+  const scr = $('#scr');
+  let sy = null, swiped = false;
+  scr.addEventListener('pointerdown', e => { sy = e.clientY; swiped = false; });
+  scr.addEventListener('pointerup', e => {
+    if (sy === null) return;
+    const dy = e.clientY - sy; sy = null;
+    if (Math.abs(dy) > 28 && !S.sub && !S.face) { swiped = true; go(S.page + (dy < 0 ? 1 : -1)); }
+  });
+  scr.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+
+  $('#bUp').onclick = () => { if (S.sub || S.face) { closeSubs(); S.face = false; render(); } else go(S.page - 1); };
+  $('#bDown').onclick = () => { if (S.sub || S.face) { closeSubs(); S.face = false; render(); } else go(S.page + 1); };
+  $('#bFace').onclick = () => { closeSubs(); S.face = !S.face; render(); };
+  $('#bAod').onclick = e => { S.aod = !S.aod; $('#scr').classList.toggle('aod', S.aod); e.currentTarget.setAttribute('aria-pressed', S.aod); };
+
+  // scale the watch to the stage
+  const box = $('#watchBox');
+  function fit() {
+    const stage = box.parentElement, avail = stage.clientWidth - 32;
+    const s = Math.max(1.2, Math.min(1.85, avail / 204));
+    watch.style.transform = `scale(${s})`;
+    box.style.width = 204 * s + 'px'; box.style.height = 289 * s + 'px';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  renderFood(); render();
+})();
+</script>

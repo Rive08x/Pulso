@@ -1,0 +1,211 @@
+import XCTest
+@testable import PulsoCore
+
+final class StatsTests: XCTestCase {
+    func testMedianAndBaseline() {
+        XCTAssertEqual(Stats.median([3, 1, 2]), 2)
+        XCTAssertEqual(Stats.median([4, 1, 2, 3]), 2.5)
+        let b = Baseline([50, 52, 48, 51, 49], minSpread: 0.5)!
+        XCTAssertEqual(b.median, 50)
+        XCTAssertGreaterThan(b.z(55), 2)
+        XCTAssertTrue(b.isCalibrating)
+    }
+}
+
+final class RecoveryTests: XCTestCase {
+    let base = RecoveryBaselines(hrvDaily: Array(repeating: 50, count: 30).enumerated().map { 50 + Double($0.offset % 5) - 2 },
+                                 rhrDaily: Array(repeating: 56, count: 30).enumerated().map { 56 + Double($0.offset % 3) - 1 },
+                                 respDaily: Array(repeating: 14.2, count: 30))
+
+    func testGoodDayIsGreen() {
+        let r = Recovery.compute(RecoveryInputs(hrvMs: 62, restingHR: 52, sleepScore: 88), baselines: base)!
+        XCTAssertEqual(r.zone, .green)
+        XCTAssertFalse(r.calibrating)
+    }
+
+    func testBadDayIsRed() {
+        let r = Recovery.compute(RecoveryInputs(hrvMs: 35, restingHR: 63, sleepScore: 45, wristTempDelta: 0.9), baselines: base)!
+        XCTAssertEqual(r.zone, .red)
+    }
+
+    func testNormalDayAround60() {
+        let r = Recovery.compute(RecoveryInputs(hrvMs: 50, restingHR: 56, sleepScore: 75), baselines: base)!
+        XCTAssert((50...70).contains(r.score), "score \(r.score)")
+    }
+}
+
+final class StrainTests: XCTestCase {
+    func testTrimpGrowsWithIntensity() {
+        let start = Date()
+        func session(_ bpm: Double) -> [HRSample] {
+            (0...60).map { HRSample(date: start.addingTimeInterval(Double($0) * 60), bpm: bpm) }
+        }
+        let easy = Strain.trimp(samples: session(110), restingHR: 55, maxHR: 195, sex: .male)
+        let hard = Strain.trimp(samples: session(160), restingHR: 55, maxHR: 195, sex: .male)
+        XCTAssertGreaterThan(hard, easy * 2)
+        XCTAssert((40...95).contains(Strain.score(trimp: hard)))
+    }
+
+    func testACWR() {
+        let steady = Array(repeating: 100.0, count: 28)
+        XCTAssertEqual(Strain.acwr(daily: steady)!, 1, accuracy: 0.001)
+        let spike = Array(repeating: 50.0, count: 21) + Array(repeating: 150.0, count: 7)
+        XCTAssertGreaterThan(Strain.acwr(daily: spike)!, 1.5)
+    }
+}
+
+final class SleepTests: XCTestCase {
+    func testNightSummary() {
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        func seg(_ a: Double, _ b: Double, _ s: SleepStage) -> SleepSegment {
+            SleepSegment(start: t0.addingTimeInterval(a * 60), end: t0.addingTimeInterval(b * 60), stage: s)
+        }
+        let n = SleepNight(segments: [seg(0, 90, .core), seg(90, 150, .deep), seg(150, 155, .awake),
+                                      seg(155, 250, .rem), seg(250, 450, .core)])
+        XCTAssertEqual(n.asleep, 445)
+        XCTAssertEqual(n.interruptions, 1)
+        let score = Sleep.score(night: n, need: 480, typicalBedtimes: [])
+        XCTAssert((70...95).contains(score), "score \(score)")
+        XCTAssertEqual(Sleep.format(minutes: 452), "7 h 32 m")
+    }
+}
+
+final class EnergyTests: XCTestCase {
+    func testSleepRechargesAndDayDrains() {
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        var b: [Bucket] = []
+        for i in 0..<32 { b.append(Bucket(start: t0.addingTimeInterval(Double(i) * 900), avgHR: 52, steps: 0, trimp: 0, asleep: true, inWorkout: false)) }
+        for i in 32..<96 { b.append(Bucket(start: t0.addingTimeInterval(Double(i) * 900), avgHR: 75, steps: 300, trimp: 0.5, asleep: false, inWorkout: false)) }
+        let r = Energy.simulate(buckets: b, start: 30, restingHR: 55, recovery: 70, hrvZ: 0)
+        let wake = r.points[31].value
+        XCTAssertGreaterThan(wake, 70)
+        XCTAssertLessThan(Double(r.current), wake - 25)
+    }
+
+    func testStressOnlyWhenStill() {
+        let moving = Bucket(start: Date(), avgHR: 110, steps: 900, trimp: 2, asleep: false, inWorkout: false)
+        XCTAssertNil(Stress.bucket(moving, restingHR: 55, hrvZ: nil))
+        let tense = Bucket(start: Date(), avgHR: 85, steps: 10, trimp: 0, asleep: false, inWorkout: false)
+        XCTAssertGreaterThan(Stress.bucket(tense, restingHR: 55, hrvZ: -1)!, 75)
+    }
+}
+
+final class NutritionTests: XCTestCase {
+    func testTargetsForGain() {
+        let t = Nutrition.targets(tdee: 2700, profile: .example, trainingDay: false)
+        XCTAssertEqual(t.protein, 150)
+        XCTAssertEqual(t.fat, 68)
+        XCTAssert((2850...2950).contains(t.kcal))
+    }
+
+    func testAdaptiveAddsWhenNotGaining() {
+        let now = Date()
+        let flat = (0..<14).map { (date: now.addingTimeInterval(-Double($0) * 86_400), kg: 75.0) }
+        XCTAssertEqual(Nutrition.weeklyAdjustment(weights: flat, goal: .gain, now: now), 100)
+        let fast = (0..<14).map { (date: now.addingTimeInterval(-Double($0) * 86_400), kg: 75.0 - Double($0) * 0.1) }
+        XCTAssertEqual(Nutrition.weeklyAdjustment(weights: fast, goal: .gain, now: now), -100)
+    }
+}
+
+final class FoodTests: XCTestCase {
+    let db = FoodDatabase.shared
+
+    func testDatabaseLoads() {
+        XCTAssertGreaterThan(db.items.count, 150)
+        XCTAssertEqual(db.search("pastor").first?.name, "Taco al pastor")
+        XCTAssertEqual(db.search("coca").first?.name, "Refresco de cola")
+        XCTAssertEqual(db.search("pollo asado").first?.name, "Pechuga de pollo asada")
+    }
+
+    func testParseDictation() {
+        let p = FoodParser.parse("dos tacos de pastor y una coca", db: db)
+        XCTAssertEqual(p.count, 2)
+        XCTAssertEqual(p[0].item.name, "Taco al pastor")
+        XCTAssertEqual(p[0].quantity, 2)
+        XCTAssertEqual(p[1].item.name, "Refresco de cola")
+        XCTAssertEqual(p[0].nutrients.kcal, 2 * 85 * 2.10, accuracy: 0.5)
+    }
+
+    func testParseUnitsAndGrams() {
+        let p = FoodParser.parse("150 gramos de pollo, 1 taza de arroz, medio aguacate, 3 huevos", db: db)
+        XCTAssertEqual(p.count, 4)
+        XCTAssertEqual(p[0].grams, 150)
+        XCTAssertEqual(p[1].item.name, "Arroz blanco")
+        XCTAssertEqual(p[1].grams, 160)
+        XCTAssertEqual(p[2].item.name, "Aguacate")
+        XCTAssertEqual(p[3].quantity, 3)
+        XCTAssertEqual(p[3].item.name, "Huevo")
+    }
+
+    func testParseScoopAndOrden() {
+        let p = FoodParser.parse("un scoop de proteina con una orden de tacos de bistec", db: db)
+        XCTAssertEqual(p.first?.item.name, "Proteína whey")
+        XCTAssertEqual(p.first?.nutrients.protein ?? 0, 24, accuracy: 0.1)
+        XCTAssertEqual(p.last?.portion.name, "orden")
+    }
+
+    func testSuggestionsPreferTimeOfDay() {
+        let cal = Calendar(identifier: .gregorian)
+        let now = cal.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 8))!
+        let eggs = db.search("huevo")[0], tacos = db.search("pastor")[0]
+        var h: [FoodLogEntry] = []
+        for d in 1...10 {
+            h.append(FoodLogEntry(item: eggs, portion: eggs.defaultPortion, quantity: 3, date: now.addingTimeInterval(-Double(d) * 86_400)))
+            h.append(FoodLogEntry(item: tacos, portion: tacos.defaultPortion, quantity: 4, date: now.addingTimeInterval(-Double(d) * 86_400 + 12 * 3600)))
+        }
+        XCTAssertEqual(FoodSuggestions.rank(history: h, now: now, calendar: cal).first?.name, "Huevo")
+    }
+}
+
+final class GymTests: XCTestCase {
+    let squat = RoutineExercise(exerciseId: "squat", sets: 3, repMin: 6, repMax: 8)
+
+    func testDoubleProgressionAddsWeight() {
+        let day = Date().addingTimeInterval(-3 * 86_400)
+        let h = (0..<3).map { LoggedSet(exerciseId: "squat", weight: 80, reps: 8, rpe: 8, date: day) }
+        let s = Progression.suggest(for: squat, exercise: ExerciseLibrary.byId("squat"), history: h, zone: .green)
+        XCTAssertEqual(s.weight, 82.5)
+        XCTAssertEqual(s.reps, 6)
+    }
+
+    func testStaysAndAddsRepWhenShort() {
+        let day = Date().addingTimeInterval(-3 * 86_400)
+        let h = [8, 7, 6].map { LoggedSet(exerciseId: "squat", weight: 80, reps: $0, date: day) }
+        let s = Progression.suggest(for: squat, exercise: ExerciseLibrary.byId("squat"), history: h, zone: .green)
+        XCTAssertEqual(s.weight, 80)
+        XCTAssertEqual(s.reps, 7)
+        XCTAssertEqual(s.lastTime.count, 3)
+    }
+
+    func testRedZoneDropsASet() {
+        let s = Progression.suggest(for: squat, exercise: nil, history: [], zone: .red)
+        XCTAssertEqual(s.sets, 2)
+    }
+
+    func testPlatesAndWarmups() {
+        XCTAssertEqual(Progression.plates(for: 100), [25, 15])
+        XCTAssertEqual(Progression.warmups(for: 100, exercise: ExerciseLibrary.byId("squat")).map(\.weight), [50, 70, 85])
+    }
+
+    func testRoutineTextParser() {
+        let r = RoutineTextParser.parse("Press de banca 4x6-8 80kg\nRemo con barra 3x10\nMáquina rara 3 x 12")
+        XCTAssertEqual(r.exercises.count, 3)
+        XCTAssertEqual(r.exercises[0].exerciseId, "bench")
+        XCTAssertEqual(r.exercises[0].repMax, 8)
+        XCTAssertEqual(r.exercises[0].startWeight, 80)
+        XCTAssertEqual(r.customExercises.count, 1)
+    }
+
+    func testMuscleRecovery() {
+        let log = WorkoutLog(routineName: "Pierna", start: Date().addingTimeInterval(-3 * 3600), end: Date().addingTimeInterval(-2 * 3600),
+                             sets: (0..<8).map { _ in LoggedSet(exerciseId: "squat", weight: 80, reps: 8) })
+        let f = MuscleRecovery.freshness(logs: [log], lookup: ExerciseLibrary.byId)
+        XCTAssertLessThan(f[.quads]!, 20)
+        XCTAssertEqual(f[.chest]!, 100)
+    }
+
+    func testCoach() {
+        let m = Coach.message(CoachInput(recovery: 82, zone: .green, routineName: "Pierna A", proteinLeft: 95, hour: 9))
+        XCTAssertEqual(m, "Recuperación alta: hoy toca Pierna A. Dale pesado. Te faltan 95 g de proteína.")
+    }
+}

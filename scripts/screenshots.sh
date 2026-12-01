@@ -46,7 +46,15 @@ WATCH_APP=$(find build/sim/Build/Products -name "PulsoWatch.app" -path "*watchsi
 
 xcrun simctl install "$UDID" "$WATCH_APP"
 BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$WATCH_APP/Info.plist")
-xcrun simctl launch "$UDID" "$BUNDLE_ID"
-sleep 8
-xcrun simctl io "$UDID" screenshot "$OUT/01-inicio.png"
+NAMES=(hoy energia recuperacion sueno estres gym comida)
+for i in 0 1 2 3 4 5 6; do
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo -page "$i"
+  sleep $([ "$i" = 0 ] && echo 10 || echo 4)
+  xcrun simctl io "$UDID" screenshot "$OUT/0$((i+1))-${NAMES[$i]}.png"
+done
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo -workout
+sleep 6
+xcrun simctl io "$UDID" screenshot "$OUT/08-serie.png"
 echo "Screenshots:"; ls -l "$OUT"

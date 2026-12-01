@@ -7,9 +7,13 @@ options:
     watchOS: "26.0"
   createIntermediateGroups: true
 
+packages:
+  PulsoCore:
+    path: Packages/PulsoCore
+
 settings:
   base:
-    MARKETING_VERSION: "0.0.1"
+    MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
@@ -22,12 +26,14 @@ targets:
     sources:
       - iOSApp
       - Shared
+      - SharedApp
     info:
       path: iOSApp/Info.plist
       properties:
         CFBundleDisplayName: Pulso
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: Pulso usa la cámara solo para leer el código de barras de tus alimentos.
         NSHealthShareUsageDescription: Pulso lee tu frecuencia cardiaca, HRV, sueño y actividad para calcular tu energía, recuperación y estrés.
         NSHealthUpdateUsageDescription: Pulso guarda tus entrenamientos y lo que comes en la app Salud.
     entitlements:
@@ -41,6 +47,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - target: PulsoWatch
+      - package: PulsoCore
     scheme: {}
 
   # Apple Watch app (single-target watchOS app)
@@ -50,6 +57,7 @@ targets:
     sources:
       - WatchApp
       - Shared
+      - SharedApp
     info:
       path: WatchApp/Info.plist
       properties:
@@ -69,6 +77,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.pulsocoach.pulso.watchkitapp
     dependencies:
       - target: PulsoWidgets
+      - package: PulsoCore
     scheme: {}
 
   # Complications / Smart Stack (WidgetKit). No App Group: reads HealthKit directly.
@@ -82,7 +91,7 @@ targets:
       path: WatchWidgets/Info.plist
       properties:
         CFBundleDisplayName: Pulso
-        NSHealthShareUsageDescription: Pulso lee tu frecuencia cardiaca para mostrarla en la carátula.
+        NSHealthShareUsageDescription: Pulso lee tu frecuencia cardiaca, HRV y sueño para mostrar tu energía en la carátula.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
@@ -93,3 +102,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pulsocoach.pulso.watchkitapp.widgets
+    dependencies:
+      - package: PulsoCore

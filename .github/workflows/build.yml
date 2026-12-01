@@ -24,6 +24,9 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      - name: Pruebas del motor (PulsoCore)
+        run: swift test --package-path Packages/PulsoCore 2>&1 | tail -n 40; exit ${PIPESTATUS[0]}
+
       - name: Generar proyecto (XcodeGen)
         run: |
           brew install xcodegen
