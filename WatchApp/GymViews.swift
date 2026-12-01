@@ -130,10 +130,10 @@ struct SetLoggerView: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
                     Text(workout.exercise?.name ?? "Ejercicio")
-                        .font(.system(size: 15, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Palette.strain).lineLimit(1)
+                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Palette.strain).lineLimit(2).minimumScaleFactor(0.85)
                     Spacer(minLength: 2)
-                    Text("♥ \(Int(workout.heartRate))")
+                    Text(workout.heartRate > 0 ? "♥ \(Int(workout.heartRate))" : "♥ —")
                         .font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Palette.heart)
                 }
                 HStack {
