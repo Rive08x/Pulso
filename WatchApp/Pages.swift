@@ -127,6 +127,10 @@ struct TodayPage: View {
                     .padding(8)
                     .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
                 if s?.calibrating == true { CalibratingNote() }
+                if !ProvisionInfo.hasHealthKit && !AppStore.demo {
+                    Text("Esta instalación no tiene permiso de Salud. Reinstala con el instalador nuevo.")
+                        .font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.amber)
+                }
             }
         }
         .navigationTitle { Text("Pulso").foregroundStyle(Palette.energy) }

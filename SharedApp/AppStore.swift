@@ -159,9 +159,16 @@ final class AppStore: ObservableObject {
 
     // MARK: Actions
 
+    /// Asked once per launch: after a reinstall that adds the Health permission, the sheet must show again.
+    private static var askedHealthThisLaunch = false
+
     func refresh() async {
         if Self.demo { snapshot = .placeholder; return }
         guard HK.isAvailable else { return }
+        if !Self.askedHealthThisLaunch {
+            Self.askedHealthThisLaunch = true
+            do { try await HK.requestAuthorization() } catch { lastError = "Salud: \(error.localizedDescription)" }
+        }
         refreshing = true
         defer { refreshing = false }
         if !state.pendingFoods.isEmpty {

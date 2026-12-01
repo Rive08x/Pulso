@@ -248,6 +248,19 @@ struct ProfileTab: View {
                 } footer: {
                     Text("Necesita Hevy Pro: la llave está en hevy.com → Settings → Developer. Con ella importas tus rutinas y cada entrenamiento del reloj aparece en Hevy.")
                 }
+                Section("Salud") {
+                    Label(ProvisionInfo.hasHealthKit ? "La firma trae permiso de Salud" : "La firma NO trae permiso de Salud: reinstala con el instalador nuevo",
+                          systemImage: ProvisionInfo.hasHealthKit ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(ProvisionInfo.hasHealthKit ? Palette.recovery : Palette.amber)
+                    Button("Pedir permiso de Salud otra vez") {
+                        Task {
+                            do { try await HK.requestAuthorization() } catch { store.lastError = error.localizedDescription }
+                            await store.refresh()
+                        }
+                    }
+                    Text("Si no sale la pantalla de permisos: app Salud → tu foto → Apps → Pulso → Activar todo.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Section("Instalación") {
                     Text(ProvisionInfo.summary)
                     Text("Si la firma vence, abre el instalador en tu compu para renovarla. No pierdes datos: todo vive en Salud.")
