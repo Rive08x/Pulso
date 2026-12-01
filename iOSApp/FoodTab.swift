@@ -34,6 +34,8 @@ struct FoodTab: View {
                     }
                 }
 
+                MealPlanSection()
+
                 Section("Escribe o dicta lo que comiste") {
                     TextField("Ej. 3 huevos, 2 tortillas y un café con leche", text: $text, axis: .vertical)
                         .onSubmit { parsed = FoodParser.parse(text, db: store.foodDatabase) }

@@ -258,3 +258,32 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(BulkLevel.advice(weights: flat, start: start, now: now)?.step, 1)
     }
 }
+
+final class MealPlanTests: XCTestCase {
+    let cal = Calendar(identifier: .gregorian)
+
+    func testPlansHitTheBulkTargets() {
+        for plan in [PlanDefaults.schoolDay(), PlanDefaults.freeDay()] {
+            XCTAssertTrue(plan.slots.allSatisfy { !$0.items.isEmpty })
+            XCTAssert((3800...4050).contains(plan.nutrients.kcal), "kcal \(plan.nutrients.kcal)")
+            XCTAssertGreaterThan(plan.nutrients.protein, 180)
+            XCTAssertFalse(plan.slots.flatMap(\.items).contains { $0.name.lowercased().contains("atún") })
+        }
+        XCTAssertEqual(PlanDefaults.schoolDay().slots.map(\.clock), ["6:00", "9:30", "12:20", "14:15", "17:00", "20:30"])
+    }
+
+    func testDayTypeAndCurrentMeal() {
+        var c = SchoolCalendar()
+        let tue = cal.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 10))!
+        let sat = cal.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 10))!
+        XCTAssertEqual(c.dayType(tue, calendar: cal), .school)
+        XCTAssertEqual(c.dayType(sat, calendar: cal), .free)
+        c.noSchool.insert(SchoolCalendar.key(tue, calendar: cal))
+        XCTAssertEqual(c.dayType(tue, calendar: cal), .free)
+
+        let plan = PlanDefaults.schoolDay()
+        XCTAssertEqual(plan.current(minutes: 9 * 60 + 40, eatenNames: [])?.name, "Molletes")
+        XCTAssertEqual(plan.current(minutes: 9 * 60 + 40, eatenNames: ["Molletes"])?.name, "Licuado y desayuno")
+        XCTAssertEqual(plan.next(after: 9 * 60 + 40)?.name, "Barrita")
+    }
+}

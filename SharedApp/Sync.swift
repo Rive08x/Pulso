@@ -28,6 +28,11 @@ final class Sync: NSObject, WCSessionDelegate {
         #endif
     }
 
+    func send(noSchoolToday on: Bool) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(["noSchoolToday": on])
+    }
+
     func send(log: WorkoutLog, nextRoutine: Int) {
         guard WCSession.default.activationState == .activated, let data = try? JSONEncoder().encode(log) else { return }
         WCSession.default.transferUserInfo(["log": data, "next": nextRoutine])
@@ -49,6 +54,10 @@ final class Sync: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        if let on = userInfo["noSchoolToday"] as? Bool {
+            Task { @MainActor in AppStore.shared.receive(noSchoolToday: on) }
+            return
+        }
         guard let data = userInfo["log"] as? Data, let log = try? JSONDecoder().decode(WorkoutLog.self, from: data) else { return }
         let next = userInfo["next"] as? Int ?? 0
         // The watch already sent it to Hevy when the workout ended.

@@ -6,7 +6,10 @@ import PulsoCore
 struct PulsoApp: App {
     @StateObject private var store = AppStore.shared
 
-    init() { Sync.shared.start() }
+    init() {
+        Sync.shared.start()
+        Reminders.setUp()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -74,7 +77,10 @@ struct OnboardingView: View {
                     Button("Empezar") {
                         store.state.profile = profile
                         store.state.profileSet = true
-                        Task { await store.refresh() }
+                        Task {
+                            _ = await Reminders.requestPermission()
+                            await store.refresh()
+                        }
                     }
                     .disabled(!healthAsked)
                 }

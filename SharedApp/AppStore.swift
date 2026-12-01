@@ -15,6 +15,43 @@ struct SavedState: Codable {
     var hevyTemplates: [String: String] = [:]
     var restTimerEnabled = true
     var stateVersion = Date.distantPast
+    var schoolPlan = PlanDefaults.schoolDay()
+    var freePlan = PlanDefaults.freeDay()
+    var calendar = SchoolCalendar()
+    var mealReminders = true
+    /// Foods that couldn't be written to Salud yet (phone locked); retried on the next refresh.
+    var pendingFoods: [FoodLogEntry] = []
+
+    init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case profile, profileSet, routines, nextRoutine, logs, presets, customFoods, hevyKey, hevyTemplates
+        case restTimerEnabled, stateVersion, schoolPlan, freePlan, calendar, mealReminders, pendingFoods
+    }
+
+    /// Every field is optional on disk so new versions never wipe what you saved.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = SavedState()
+        profile = (try? c.decode(Profile.self, forKey: .profile)) ?? d.profile
+        profileSet = (try? c.decode(Bool.self, forKey: .profileSet)) ?? d.profileSet
+        routines = (try? c.decode([Routine].self, forKey: .routines)) ?? d.routines
+        nextRoutine = (try? c.decode(Int.self, forKey: .nextRoutine)) ?? d.nextRoutine
+        logs = (try? c.decode([WorkoutLog].self, forKey: .logs)) ?? d.logs
+        presets = (try? c.decode([MealPreset].self, forKey: .presets)) ?? d.presets
+        customFoods = (try? c.decode([FoodItem].self, forKey: .customFoods)) ?? d.customFoods
+        hevyKey = (try? c.decode(String.self, forKey: .hevyKey)) ?? d.hevyKey
+        hevyTemplates = (try? c.decode([String: String].self, forKey: .hevyTemplates)) ?? d.hevyTemplates
+        restTimerEnabled = (try? c.decode(Bool.self, forKey: .restTimerEnabled)) ?? d.restTimerEnabled
+        stateVersion = (try? c.decode(Date.self, forKey: .stateVersion)) ?? d.stateVersion
+        schoolPlan = (try? c.decode(MealPlan.self, forKey: .schoolPlan)) ?? d.schoolPlan
+        freePlan = (try? c.decode(MealPlan.self, forKey: .freePlan)) ?? d.freePlan
+        calendar = (try? c.decode(SchoolCalendar.self, forKey: .calendar)) ?? d.calendar
+        mealReminders = (try? c.decode(Bool.self, forKey: .mealReminders)) ?? d.mealReminders
+        pendingFoods = (try? c.decode([FoodLogEntry].self, forKey: .pendingFoods)) ?? []
+    }
+
+    func plan(for type: DayType) -> MealPlan { type == .school ? schoolPlan : freePlan }
 }
 
 @MainActor
@@ -56,18 +93,32 @@ final class AppStore: ObservableObject {
 
     var creatineToday: Bool { todayFoods.contains { $0.name == "Creatina" } }
 
-    /// The plan combo for this time of day ("11:30 Cacahuates + Lala"), from the HH:MM at the start of its name.
-    var comboNow: MealPreset? {
+    var todayType: DayType { state.calendar.dayType(Date()) }
+    var todayPlan: MealPlan { state.plan(for: todayType) }
+
+    var minutesNow: Int {
         let c = Calendar.current.dateComponents([.hour, .minute], from: Date())
-        let now = (c.hour ?? 0) * 60 + (c.minute ?? 0)
-        let timed = state.presets.compactMap { p -> (MealPreset, Int)? in
-            let parts = p.name.prefix(5).split(separator: ":")
-            guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return nil }
-            return (p, h * 60 + m)
-        }
-        let eaten = Set(todayFoods.map(\.name))
-        return timed.filter { $0.1 <= now + 45 && !$0.0.items.allSatisfy({ eaten.contains($0.name) }) }
-            .max { $0.1 < $1.1 }?.0
+        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+
+    /// The meal of your plan to eat now, if you haven't logged it.
+    var mealNow: MealSlot? { todayPlan.current(minutes: minutesNow, eatenNames: Set(todayFoods.map(\.name))) }
+
+    func setNoSchoolToday(_ on: Bool) {
+        state.calendar.setNoSchool(Date(), on)
+        #if os(watchOS)
+        Sync.shared.send(noSchoolToday: on)
+        #else
+        Reminders.schedule(self)
+        #endif
+        Task { await refresh() }
+    }
+
+    func logMeal(_ slot: MealSlot) async {
+        await log(slot.items)
+        #if os(iOS)
+        Reminders.cancelToday(slot)
+        #endif
     }
 
     var trainedToday: Bool {
@@ -104,6 +155,13 @@ final class AppStore: ObservableObject {
         guard HK.isAvailable else { return }
         refreshing = true
         defer { refreshing = false }
+        if !state.pendingFoods.isEmpty {
+            var left: [FoodLogEntry] = []
+            for e in state.pendingFoods {
+                do { try await HK.saveFood(e) } catch { left.append(e) }
+            }
+            state.pendingFoods = left
+        }
         if !state.profileSet {
             let d = HK.profileDefaults()
             if let a = d.age { state.profile.age = a }
@@ -113,6 +171,9 @@ final class AppStore: ObservableObject {
         let ctx = Engine.Context(profile: state.profile, routineName: trainedToday ? nil : todayRoutine?.name, trainedToday: trainedToday,
                                  restDay: restDay, creatineDone: state.profile.creatineDaily == true ? creatineToday : nil)
         snapshot = await Engine.compute(ctx)
+        #if os(iOS)
+        Reminders.schedule(self)
+        #endif
     }
 
     func log(_ entries: [FoodLogEntry]) async {
@@ -122,7 +183,11 @@ final class AppStore: ObservableObject {
                 try await HK.saveFood(e)
                 foodHistory.append(e)
             } catch {
-                lastError = "No se pudo guardar en Salud: \(error.localizedDescription)"
+                // Usually the phone is locked; keep it and save it later.
+                var s = state
+                s.pendingFoods.append(e)
+                state = s
+                foodHistory.append(e)
             }
         }
         await refresh()
@@ -179,12 +244,23 @@ final class AppStore: ObservableObject {
         s.hevyKey = remote.hevyKey
         s.hevyTemplates = remote.hevyTemplates
         s.restTimerEnabled = remote.restTimerEnabled
+        s.schoolPlan = remote.schoolPlan
+        s.freePlan = remote.freePlan
+        s.calendar = remote.calendar
+        s.mealReminders = remote.mealReminders
         s.nextRoutine = max(s.nextRoutine, remote.nextRoutine)
         s.logs += remote.logs.filter { !mine.contains($0.id) }
         s.logs.sort { $0.start < $1.start }
         #endif
         s.stateVersion = remote.stateVersion
         state = s
+    }
+
+    func receive(noSchoolToday on: Bool) {
+        state.calendar.setNoSchool(Date(), on)
+        #if os(iOS)
+        Reminders.schedule(self)
+        #endif
     }
 
     func receive(log: WorkoutLog, nextRoutine: Int) {

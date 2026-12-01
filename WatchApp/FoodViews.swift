@@ -19,21 +19,24 @@ struct FoodPage: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                if let combo = store.comboNow {
+                if let meal = store.mealNow {
                     Button {
                         Task {
-                            await store.log(combo.items)
-                            flash("\(combo.name.dropFirst(6)) · +\(Int(combo.nutrients.protein)) g prot.")
+                            await store.logMeal(meal)
+                            flash("\(meal.name) · +\(Int(meal.nutrients.protein)) g prot.")
                         }
                     } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Ahora toca").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(Palette.food)
-                            Text(combo.name).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(2)
-                            Text("\(Int(combo.nutrients.kcal)) kcal · \(Int(combo.nutrients.protein)) g prot.")
-                                .font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("AHORA TOCA · \(meal.clock)").font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(Palette.food)
+                            Text(meal.name).font(.system(size: 15, weight: .bold, design: .rounded))
+                            Text(meal.summary).font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary).lineLimit(3)
+                            Text("Toca para registrarla · \(Int(meal.nutrients.kcal)) kcal")
+                                .font(.system(size: 10, design: .rounded)).foregroundStyle(Palette.food)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                } else if let next = store.todayPlan.next(after: store.minutesNow) {
+                    Text("Siguiente: \(next.clock) · \(next.name)").font(.system(size: 12, design: .rounded)).foregroundStyle(.secondary)
                 }
 
                 TextField("Dicta lo que comiste", text: $dictated)
@@ -80,6 +83,11 @@ struct FoodPage: View {
                     }
                 } label: { Label("Agua 250 ml", systemImage: "drop.fill") }
                 NavigationLink { TodayFoodsView() } label: { Label("Hoy (\(store.todayFoods.count))", systemImage: "list.bullet") }
+                NavigationLink { WatchMealPlanView() } label: { Label("Mi plan de hoy", systemImage: "calendar") }
+                if Calendar.current.component(.weekday, from: Date()) != 1, Calendar.current.component(.weekday, from: Date()) != 7 {
+                    Toggle("Hoy no hay clases", isOn: Binding(get: { store.todayType == .free }, set: { store.setNoSchoolToday($0) }))
+                        .font(.system(size: 13, design: .rounded))
+                }
             }
         }
         .navigationTitle { Text("Comida").foregroundStyle(Palette.food) }
@@ -302,5 +310,33 @@ struct TodayFoodsView: View {
             if store.todayFoods.isEmpty { Text("Nada todavía.").foregroundStyle(.secondary) }
         }
         .navigationTitle("Hoy")
+    }
+}
+
+/// Today's meals from your plan, with a check on what you already logged.
+struct WatchMealPlanView: View {
+    @EnvironmentObject var store: AppStore
+    var body: some View {
+        let eaten = Set(store.todayFoods.map(\.name))
+        List {
+            Section(store.todayType.label) {
+                ForEach(store.todayPlan.slots) { slot in
+                    let done = !slot.items.isEmpty && slot.items.allSatisfy { eaten.contains($0.name) }
+                    Button {
+                        if !done { Task { await store.logMeal(slot) } }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack {
+                                Text("\(slot.clock) \(slot.name)").font(.system(size: 14, weight: .semibold, design: .rounded))
+                                Spacer()
+                                Image(systemName: done ? "checkmark.circle.fill" : "circle").foregroundStyle(done ? Palette.recovery : .secondary)
+                            }
+                            Text(slot.summary).font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary).lineLimit(3)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Mi plan")
     }
 }

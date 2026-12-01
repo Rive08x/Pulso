@@ -25,8 +25,7 @@ public enum PlanDefaults {
                                              entry("Aguacate", "medio", 1, db: db), entry("Aceite", "cucharada", 1, db: db)]),
             preset("16:30 Pre-entreno", [entry("Plátano", nil, 1, db: db), entry("Pan con miel", nil, 2, db: db)]),
             preset("20:30 Quesadillas", [entry("Quesadilla de maíz", nil, 2, db: db), entry("Leche entera", nil, 1, db: db)]),
-            preset("20:30 Pasta con atún", [entry("Pasta cocida", "plato", 1, db: db), entry("Atún en agua", nil, 1, db: db),
-                                            entry("Aceite", "cucharada", 1, db: db)]),
+            preset("20:30 Tacos de bistec", [entry("Taco de bistec", nil, 4, db: db)]),
             preset("Nivel 3: leche + crema de cacahuate", [entry("Leche entera", nil, 1, db: db), entry("Crema de cacahuate", nil, 2, db: db)]),
         ]
     }
