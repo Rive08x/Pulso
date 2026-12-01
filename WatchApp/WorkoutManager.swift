@@ -42,6 +42,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     var lastTimeText: String? {
         guard let last = suggestion?.lastTime, !last.isEmpty else { return nil }
         let s = last[min(setNumber - 1, last.count - 1)]
+        if s.unit == .seconds { return "Última: \(s.reps) s" }
         return "Última: \(Progression.formatKg(s.weight))×\(s.reps)"
     }
 
@@ -86,7 +87,8 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     func completeSet() {
         guard let re = current else { return }
-        logged.append(LoggedSet(exerciseId: re.exerciseId, weight: weight, reps: Int(reps.rounded())))
+        logged.append(LoggedSet(exerciseId: re.exerciseId, weight: exercise?.usesWeight == false ? 0 : weight,
+                                reps: Int(reps.rounded()), unit: exercise?.load))
         WKInterfaceDevice.current().play(.success)
         let rest = TimeInterval(re.restSeconds ?? exercise?.restSeconds ?? 120)
         if setNumber < plannedSets {

@@ -19,6 +19,23 @@ struct FoodPage: View {
                 }
                 .frame(maxWidth: .infinity)
 
+                if let combo = store.comboNow {
+                    Button {
+                        Task {
+                            await store.log(combo.items)
+                            flash("\(combo.name.dropFirst(6)) · +\(Int(combo.nutrients.protein)) g prot.")
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Ahora toca").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(Palette.food)
+                            Text(combo.name).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(2)
+                            Text("\(Int(combo.nutrients.kcal)) kcal · \(Int(combo.nutrients.protein)) g prot.")
+                                .font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+
                 TextField("Dicta lo que comiste", text: $dictated)
                     .onSubmit {
                         parsed = FoodParser.parse(dictated, db: store.foodDatabase)
@@ -35,20 +52,31 @@ struct FoodPage: View {
                 }
                 .tint(Palette.food)
 
+                if store.state.profile.creatineDaily == true {
+                    Button {
+                        if !store.creatineToday, let c = store.foodDatabase.items.first(where: { $0.name == "Creatina" }) {
+                            quick(FoodLogEntry(item: c, portion: c.defaultPortion, quantity: 1))
+                        }
+                    } label: {
+                        Label(store.creatineToday ? "Creatina lista" : "Creatina 5 g",
+                              systemImage: store.creatineToday ? "checkmark.circle.fill" : "circle")
+                    }
+                    .foregroundStyle(store.creatineToday ? Palette.recovery : .white)
+                }
                 Text("Lo de siempre").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
                 ForEach(store.suggestions) { e in
                     Button { quick(e.scaled(to: e.quantity)) } label: { FoodRow(entry: e) }
                 }
 
                 if !store.state.presets.isEmpty {
-                    NavigationLink { PresetsView() } label: { Label("Combos", systemImage: "square.stack") }
+                    NavigationLink { PresetsView() } label: { Label("Mi plan (combos)", systemImage: "square.stack") }
                 }
                 NavigationLink { FoodSearchView() } label: { Label("Buscar en el menú", systemImage: "magnifyingglass") }
                 Button {
                     Task {
                         try? await HK.saveWater(ml: 250)
                         await store.refresh()
-                        flash("Agua: \(String(format: "%.2f", (store.snapshot?.waterMl ?? 0) / 1000)) L")
+                        flash("Agua: \(String(format: "%.2f", (store.snapshot?.waterMl ?? 0) / 1000)) de \(String(format: "%.1f", (store.snapshot?.waterGoalMl ?? 3000) / 1000)) L")
                     }
                 } label: { Label("Agua 250 ml", systemImage: "drop.fill") }
                 NavigationLink { TodayFoodsView() } label: { Label("Hoy (\(store.todayFoods.count))", systemImage: "list.bullet") }

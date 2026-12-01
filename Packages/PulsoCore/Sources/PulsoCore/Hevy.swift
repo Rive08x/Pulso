@@ -115,7 +115,8 @@ public struct HevyClient: Sendable {
         for id in order {
             guard let tid = templateFor(id) else { continue }
             let sets = log.sets.filter { $0.exerciseId == id }.map { s -> [String: Any] in
-                var d: [String: Any] = ["type": s.warmup ? "warmup" : "normal", "weight_kg": s.weight, "reps": s.reps]
+                var d: [String: Any] = ["type": s.warmup ? "warmup" : "normal"]
+                if s.unit == .seconds { d["duration_seconds"] = s.reps } else { d["weight_kg"] = s.weightKg; d["reps"] = s.reps }
                 if let r = s.rpe, [6, 7, 7.5, 8, 8.5, 9, 9.5, 10].contains(r) { d["rpe"] = r }
                 return d
             }

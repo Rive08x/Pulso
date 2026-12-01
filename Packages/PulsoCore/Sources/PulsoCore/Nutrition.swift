@@ -26,16 +26,59 @@ public struct Profile: Codable, Sendable, Equatable {
     public var heightCm: Double
     public var weightKg: Double
     public var goal: Goal
+    /// Fixed targets from a coach/plan. When set they replace the calculated ones.
+    public var customTargets: MacroTargets?
+    /// When the current bulk started (drives the "sube de nivel" rule).
+    public var bulkStart: Date?
+    public var lactoseFree: Bool?
+    public var waterGoalMl: Double?
+    public var creatineDaily: Bool?
 
-    public init(sex: Sex, age: Int, heightCm: Double, weightKg: Double, goal: Goal) {
+    public init(sex: Sex, age: Int, heightCm: Double, weightKg: Double, goal: Goal, customTargets: MacroTargets? = nil,
+                bulkStart: Date? = nil, lactoseFree: Bool? = nil, waterGoalMl: Double? = nil, creatineDaily: Bool? = nil) {
         self.sex = sex
         self.age = age
         self.heightCm = heightCm
         self.weightKg = weightKg
         self.goal = goal
+        self.customTargets = customTargets
+        self.bulkStart = bulkStart
+        self.lactoseFree = lactoseFree
+        self.waterGoalMl = waterGoalMl
+        self.creatineDaily = creatineDaily
     }
 
     public static let example = Profile(sex: .male, age: 22, heightCm: 175, weightKg: 75, goal: .gain)
+
+    /// Álvaro's bulk (plan v2, 27 nov 2026): level 2, ~3,900 kcal, lactose-free, creatine 5 g, 3–3.5 L water.
+    public static let alvaro = Profile(sex: .male, age: 18, heightCm: 175, weightKg: 59, goal: .gain,
+                                       customTargets: MacroTargets(kcal: 3900, protein: 180, carbs: 475, fat: 120),
+                                       bulkStart: DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 11, day: 27).date,
+                                       lactoseFree: true, waterGoalMl: 3250, creatineDaily: true)
+}
+
+/// The three calorie levels of the bulk plan.
+public enum BulkLevel {
+    public static let levels: [MacroTargets] = [
+        MacroTargets(kcal: 3500, protein: 170, carbs: 420, fat: 110),
+        MacroTargets(kcal: 3900, protein: 180, carbs: 475, fat: 120),
+        MacroTargets(kcal: 4250, protein: 190, carbs: 520, fat: 130),
+    ]
+
+    /// Plan rule: first 2 months go up a level if you gain < 0.5 kg/week for 2 weeks (later < 0.25).
+    /// After the first month, go down if you gain > 1.1 kg/week.
+    public static func advice(weights: [(date: Date, kg: Double)], start: Date?, now: Date = Date()) -> (step: Int, text: String)? {
+        let recent = weights.filter { now.timeIntervalSince($0.date) <= 14 * 86_400 }
+        guard recent.count >= 3, let first = recent.map(\.date).min(), now.timeIntervalSince(first) >= 6 * 86_400,
+              let perDay = Stats.slope(recent.map { (x: $0.date.timeIntervalSince(now) / 86_400, y: $0.kg) }) else { return nil }
+        let perWeek = perDay * 7
+        let weeks = start.map { now.timeIntervalSince($0) / (7 * 86_400) } ?? 10
+        let txt = String(format: "%+.2f kg/sem", perWeek)
+        if weeks >= 4 && perWeek > 1.1 { return (-1, "Vas a \(txt): baja un nivel de comida.") }
+        let threshold = weeks < 8 ? 0.5 : 0.25
+        if weeks >= 2 && perWeek < threshold { return (1, "Vas a \(txt): sube un nivel de comida.") }
+        return (0, "Vas a \(txt): vas bien, no cambies nada.")
+    }
 }
 
 public struct MacroTargets: Codable, Sendable, Equatable {
@@ -43,6 +86,13 @@ public struct MacroTargets: Codable, Sendable, Equatable {
     public var protein: Int
     public var carbs: Int
     public var fat: Int
+
+    public init(kcal: Int, protein: Int, carbs: Int, fat: Int) {
+        self.kcal = kcal
+        self.protein = protein
+        self.carbs = carbs
+        self.fat = fat
+    }
 }
 
 public enum Nutrition {

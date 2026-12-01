@@ -209,3 +209,52 @@ final class GymTests: XCTestCase {
         XCTAssertEqual(m, "Recuperación alta: hoy toca Pierna A. Dale pesado. Te faltan 95 g de proteína.")
     }
 }
+
+final class PlanTests: XCTestCase {
+    let cal = Calendar(identifier: .gregorian)
+
+    func testStackNeedsTwoSessionsAtTop() {
+        let re = RoutineExercise(exerciseId: "m-leg-ext", sets: 3, repMin: 10, repMax: 15)
+        let e = ExerciseLibrary.byId("m-leg-ext")
+        let d1 = Date().addingTimeInterval(-7 * 86_400), d2 = Date().addingTimeInterval(-3 * 86_400)
+        let one = (0..<3).map { _ in LoggedSet(exerciseId: "m-leg-ext", weight: 100, reps: 15, date: d2, unit: .lb) }
+        let s1 = Progression.suggest(for: re, exercise: e, history: one, zone: .green)
+        XCTAssertEqual(s1.weight, 100)
+        let two = one + (0..<3).map { _ in LoggedSet(exerciseId: "m-leg-ext", weight: 100, reps: 15, date: d1, unit: .lb) }
+        let s2 = Progression.suggest(for: re, exercise: e, history: two, zone: .green)
+        XCTAssertEqual(s2.weight, 110)
+        XCTAssertEqual(s2.reps, 10)
+    }
+
+    func testFixedDumbbellsProgressWithoutWeight() {
+        let re = RoutineExercise(exerciseId: "m-lateral", sets: 3, repMin: 12, repMax: 15)
+        let h = (0..<3).map { _ in LoggedSet(exerciseId: "m-lateral", weight: 15, reps: 15, date: Date().addingTimeInterval(-86_400), unit: .lb) }
+        let s = Progression.suggest(for: re, exercise: ExerciseLibrary.byId("m-lateral"), history: h, zone: .green)
+        XCTAssertEqual(s.weight, 15)
+        XCTAssertTrue(s.note?.contains("4 s") == true)
+    }
+
+    func testRoutineByWeekday() {
+        let tuesday = cal.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 10))!
+        let wednesday = cal.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 10))!
+        XCTAssertEqual(Routine.forToday(RoutinePresets.alvaro, next: 0, date: tuesday, calendar: cal)?.name, "Pierna A")
+        XCTAssertNil(Routine.forToday(RoutinePresets.alvaro, next: 0, date: wednesday, calendar: cal))
+        XCTAssertTrue(RoutinePresets.alvaro.allSatisfy { r in r.exercises.allSatisfy { r.exercise($0.exerciseId) != nil } })
+    }
+
+    func testPlanCombosResolve() {
+        let combos = PlanDefaults.combos()
+        XCTAssertEqual(combos.count, 10)
+        XCTAssertTrue(combos.allSatisfy { !$0.items.isEmpty })
+        XCTAssertEqual(combos.first { $0.name.hasPrefix("14:30") }?.items.count, 6)
+        XCTAssertEqual(combos[0].nutrients.kcal, 1050, accuracy: 1)
+    }
+
+    func testLbVolumeAndLevelAdvice() {
+        XCTAssertEqual(LoggedSet(exerciseId: "x", weight: 100, reps: 10, unit: .lb).volume, 453.6, accuracy: 0.1)
+        let now = Date()
+        let flat = (0..<10).map { (date: now.addingTimeInterval(-Double($0) * 86_400), kg: 60.0) }
+        let start = now.addingTimeInterval(-21 * 86_400)
+        XCTAssertEqual(BulkLevel.advice(weights: flat, start: start, now: now)?.step, 1)
+    }
+}

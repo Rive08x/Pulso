@@ -19,7 +19,8 @@ struct GymTab: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(r.name).bold()
-                                    Text("\(r.exercises.count) ejercicios · \(r.totalSets) series").font(.caption).foregroundStyle(.secondary)
+                                    Text(r.weekdays.isEmpty ? "\(r.exercises.count) ejercicios · \(r.totalSets) series" : "\(r.weekdayText) · \(r.totalSets) series")
+                                        .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 if store.todayRoutine?.id == r.id { Text("Toca hoy").font(.caption.bold()).foregroundStyle(Palette.strain) }
@@ -29,13 +30,14 @@ struct GymTab: View {
                     .onDelete { store.state.routines.remove(atOffsets: $0) }
                     .onMove { store.state.routines.move(fromOffsets: $0, toOffset: $1) }
                 } header: {
-                    Text("Rutinas (rotan en orden)")
+                    Text(store.state.routines.contains { !$0.weekdays.isEmpty } ? "Rutinas por día" : "Rutinas (rotan en orden)")
                 }
 
                 Section("Agregar") {
                     Button("Nueva rutina vacía") { store.state.routines.append(Routine(name: "Rutina \(store.state.routines.count + 1)", exercises: [])) }
                     Button("Pegar rutina en texto") { pasting = true }
                     Menu("Plantillas") {
+                        Button("Mi plan: Marcy en casa (5 días)") { store.state.routines = RoutinePresets.alvaro; store.state.nextRoutine = 0 }
                         Button("Torso / Pierna (4 días)") { store.state.routines = RoutinePresets.upperLower; store.state.nextRoutine = 0 }
                         Button("Empuje / Jalón / Pierna (3–6 días)") { store.state.routines = RoutinePresets.pushPullLegs; store.state.nextRoutine = 0 }
                     }
@@ -121,9 +123,23 @@ struct RoutineEditor: View {
     var body: some View {
         List {
             TextField("Nombre", text: $routine.name).font(.headline)
+            Section("Días") {
+                HStack {
+                    ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { d in
+                        let on = routine.weekdays.contains(d)
+                        Button(Routine.weekdayNames[d]) {
+                            if on { routine.weekdays.removeAll { $0 == d } } else { routine.weekdays.append(d) }
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(on ? Palette.strain : .gray)
+                        .font(.caption2)
+                    }
+                }
+            }
             ForEach($routine.exercises) { $re in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(routine.exercise(re.exerciseId)?.name ?? re.exerciseId).bold()
+                    if let cue = routine.exercise(re.exerciseId)?.cue { Text(cue).font(.caption).foregroundStyle(.secondary) }
                     Stepper("Series: \(re.sets)", value: $re.sets, in: 1...10)
                     Stepper("Reps: \(re.repMin)–\(re.repMax)", onIncrement: {
                         re.repMax += 1
@@ -132,7 +148,7 @@ struct RoutineEditor: View {
                     })
                     Stepper("Mínimo: \(re.repMin)", value: $re.repMin, in: 1...re.repMax)
                     HStack {
-                        Text("Peso inicial")
+                        Text("Peso inicial (\(routine.exercise(re.exerciseId)?.load.unit ?? "kg"))")
                         Spacer()
                         TextField("kg", value: $re.startWeight, format: .number).keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing).frame(width: 80)
@@ -239,8 +255,12 @@ struct WorkoutDetail: View {
                         HStack {
                             Text("Serie \(i + 1)")
                             Spacer()
-                            Text("\(Progression.formatKg(s.weight)) kg × \(s.reps)").monospacedDigit()
-                            Text("1RM ≈ \(Int(Progression.e1RM(weight: s.weight, reps: s.reps)))").font(.caption).foregroundStyle(.secondary)
+                            if s.unit == .seconds {
+                                Text("\(s.reps) s").monospacedDigit()
+                            } else {
+                                Text("\(Progression.formatKg(s.weight)) \((s.unit ?? .kg).unit) × \(s.reps)").monospacedDigit()
+                                Text("1RM ≈ \(Int(Progression.e1RM(weight: s.weight, reps: s.reps)))").font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }

@@ -10,7 +10,7 @@ struct GymPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let r = store.todayRoutine {
                     Text(r.name).font(.system(size: 17, weight: .heavy, design: .rounded))
-                    Text("\(r.exercises.count) ejercicios · \(r.totalSets) series · ~\(r.estimatedMinutes) min")
+                    Text(r.note ?? "\(r.exercises.count) ejercicios · \(r.totalSets) series · ~\(r.estimatedMinutes) min")
                         .font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
                     ForEach(r.exercises.prefix(6)) { re in
                         let e = r.exercise(re.exerciseId)
@@ -18,7 +18,7 @@ struct GymPage: View {
                         HStack {
                             Text(e?.name ?? re.exerciseId).lineLimit(1)
                             Spacer(minLength: 4)
-                            Text(sug.weight > 0 ? "\(Progression.formatKg(sug.weight)) kg" : re.repText)
+                            Text(sug.weight > 0 ? (e?.format(weight: sug.weight) ?? Progression.formatKg(sug.weight)) : re.repText)
                                 .fontWeight(.semibold)
                                 .foregroundStyle(sug.note?.hasPrefix("Sube") == true ? Palette.strain : .white)
                         }
@@ -31,6 +31,13 @@ struct GymPage: View {
                     }
                     .tint(Palette.strain)
                     NavigationLink("Otra rutina") { RoutinePicker() }
+                        .font(.system(size: 13, design: .rounded))
+                    MuscleFreshness()
+                } else if store.restDay {
+                    Text("Hoy descansas").font(.system(size: 17, weight: .heavy, design: .rounded))
+                    Text("El músculo crece mientras descansas. Come todo tu plan.")
+                        .font(.system(size: 12, design: .rounded)).foregroundStyle(.secondary)
+                    NavigationLink("Entrenar de todos modos") { RoutinePicker() }
                         .font(.system(size: 13, design: .rounded))
                     MuscleFreshness()
                 } else {
@@ -54,7 +61,7 @@ struct RoutinePicker: View {
             } label: {
                 VStack(alignment: .leading) {
                     Text(r.name).bold()
-                    Text("\(r.exercises.count) ejercicios").font(.caption).foregroundStyle(.secondary)
+                    Text(r.weekdays.isEmpty ? "\(r.exercises.count) ejercicios" : r.weekdayText).font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -137,8 +144,12 @@ struct SetLoggerView: View {
                 .font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
 
                 HStack(spacing: 6) {
-                    valueBox(Progression.formatKg(workout.weight), "kg", .weight, value: $workout.weight, range: 0...500, step: inc)
-                    valueBox("\(Int(workout.reps))", "reps", .reps, value: $workout.reps, range: 1...50, step: 1)
+                    if workout.exercise?.usesWeight != false {
+                        valueBox(Progression.formatKg(workout.weight), workout.exercise?.load.unit ?? "kg", .weight,
+                                 value: $workout.weight, range: 0...500, step: inc)
+                    }
+                    valueBox("\(Int(workout.reps))", workout.exercise?.repsUnit ?? "reps", .reps, value: $workout.reps,
+                             range: 1...(workout.exercise?.load == .seconds ? 300 : 50), step: workout.exercise?.load == .seconds ? 5 : 1)
                 }
 
                 Button {
@@ -151,6 +162,9 @@ struct SetLoggerView: View {
 
                 if let note = workout.suggestion?.note {
                     Text(note).font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.strain)
+                }
+                if let cue = workout.exercise?.cue {
+                    Text(cue).font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
                 }
                 if !warm.isEmpty {
                     Text("Calienta: " + warm.map { "\(Progression.formatKg($0.weight))×\($0.reps)" }.joined(separator: " · "))
@@ -174,7 +188,7 @@ struct SetLoggerView: View {
                     .font(.system(size: 12, design: .rounded))
             }
         }
-        .onAppear { focus = .weight }
+        .onAppear { focus = workout.exercise?.usesWeight == false ? .reps : .weight }
         .confirmationDialog("¿Terminar el entrenamiento?", isPresented: $confirmEnd) {
             Button("Terminar y guardar") { Task { await workout.end() } }
             Button("Descartar", role: .destructive) { Task { await workout.cancel() } }
@@ -231,7 +245,7 @@ struct RestView: View {
                     }
                 }
                 .frame(width: 104, height: 104)
-                Text("Sigue: \(workout.exercise?.name ?? "") · \(Progression.formatKg(workout.weight))×\(Int(workout.reps))")
+                Text("Sigue: \(workout.exercise?.name ?? "") · \(workout.exercise?.format(weight: workout.weight) ?? "") × \(Int(workout.reps))")
                     .font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary).lineLimit(1)
                 HStack {
                     Button("+30 s") { workout.addRest(30) }.tint(Palette.strain.opacity(0.5))

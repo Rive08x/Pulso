@@ -216,6 +216,7 @@ struct ProfileTab: View {
         NavigationStack {
             Form {
                 ProfileFields(profile: $store.state.profile)
+                PlanTargetsSection(profile: $store.state.profile)
                 Section("Gym") {
                     Toggle("Descanso automático con vibración", isOn: $store.state.restTimerEnabled)
                 }
@@ -249,6 +250,42 @@ struct ProfileTab: View {
             }
             .navigationTitle("Perfil")
             .onDisappear { Task { await store.refresh() } }
+        }
+    }
+}
+
+struct PlanTargetsSection: View {
+    @Binding var profile: Profile
+
+    var level: Int {
+        guard let t = profile.customTargets else { return -1 }
+        return BulkLevel.levels.firstIndex(of: t) ?? -1
+    }
+
+    var body: some View {
+        Section {
+            Toggle("Usar las metas de mi plan", isOn: Binding(
+                get: { profile.customTargets != nil },
+                set: { profile.customTargets = $0 ? BulkLevel.levels[1] : nil }))
+            if profile.customTargets != nil {
+                Picker("Nivel", selection: Binding(get: { max(0, level) }, set: { profile.customTargets = BulkLevel.levels[$0] })) {
+                    Text("1 · 3,500").tag(0)
+                    Text("2 · 3,900").tag(1)
+                    Text("3 · 4,250").tag(2)
+                }
+                .pickerStyle(.segmented)
+                if let t = profile.customTargets {
+                    Text("\(t.kcal.grouped) kcal · \(t.protein) g proteína · \(t.carbs) g carbs · \(t.fat) g grasa").font(.footnote)
+                }
+            }
+            Toggle("Sin lactosa", isOn: Binding(get: { profile.lactoseFree == true }, set: { profile.lactoseFree = $0 }))
+            Toggle("Creatina 5 g diario", isOn: Binding(get: { profile.creatineDaily == true }, set: { profile.creatineDaily = $0 }))
+            Stepper("Agua: \(String(format: "%.2f", (profile.waterGoalMl ?? 3000) / 1000)) L",
+                    value: Binding(get: { profile.waterGoalMl ?? 3000 }, set: { profile.waterGoalMl = $0 }), in: 1500...5000, step: 250)
+        } header: {
+            Text("Mi plan de comida")
+        } footer: {
+            Text("Primeros 2 meses: si subes menos de 0.5 kg por semana durante 2 semanas, sube un nivel. Después, menos de 0.25 kg.")
         }
     }
 }

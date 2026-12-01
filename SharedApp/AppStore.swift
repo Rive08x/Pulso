@@ -4,12 +4,12 @@ import PulsoCore
 
 /// What each device keeps on disk. The iPhone is the editor; the watch gets a copy over WatchConnectivity.
 struct SavedState: Codable {
-    var profile = Profile.example
+    var profile = Profile.alvaro
     var profileSet = false
-    var routines: [Routine] = RoutinePresets.upperLower
+    var routines: [Routine] = RoutinePresets.alvaro
     var nextRoutine = 0
     var logs: [WorkoutLog] = []
-    var presets: [MealPreset] = []
+    var presets: [MealPreset] = PlanDefaults.combos()
     var customFoods: [FoodItem] = []
     var hevyKey = ""
     var hevyTemplates: [String: String] = [:]
@@ -49,9 +49,25 @@ final class AppStore: ObservableObject {
 
     // MARK: Derived
 
-    var todayRoutine: Routine? {
-        guard !state.routines.isEmpty else { return nil }
-        return state.routines[state.nextRoutine % state.routines.count]
+    var todayRoutine: Routine? { Routine.forToday(state.routines, next: state.nextRoutine) }
+
+    /// The plan has days and today isn't one of them.
+    var restDay: Bool { !state.routines.isEmpty && todayRoutine == nil }
+
+    var creatineToday: Bool { todayFoods.contains { $0.name == "Creatina" } }
+
+    /// The plan combo for this time of day ("11:30 Cacahuates + Lala"), from the HH:MM at the start of its name.
+    var comboNow: MealPreset? {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        let now = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let timed = state.presets.compactMap { p -> (MealPreset, Int)? in
+            let parts = p.name.prefix(5).split(separator: ":")
+            guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return nil }
+            return (p, h * 60 + m)
+        }
+        let eaten = Set(todayFoods.map(\.name))
+        return timed.filter { $0.1 <= now + 45 && !$0.0.items.allSatisfy({ eaten.contains($0.name) }) }
+            .max { $0.1 < $1.1 }?.0
     }
 
     var trainedToday: Bool {
@@ -93,9 +109,10 @@ final class AppStore: ObservableObject {
             if let a = d.age { state.profile.age = a }
             if let s = d.sex { state.profile.sex = s }
         }
-        let ctx = Engine.Context(profile: state.profile, routineName: trainedToday ? nil : todayRoutine?.name, trainedToday: trainedToday)
-        snapshot = await Engine.compute(ctx)
         foodHistory = (try? await HK.foodHistory(days: 45)) ?? foodHistory
+        let ctx = Engine.Context(profile: state.profile, routineName: trainedToday ? nil : todayRoutine?.name, trainedToday: trainedToday,
+                                 restDay: restDay, creatineDone: state.profile.creatineDaily == true ? creatineToday : nil)
+        snapshot = await Engine.compute(ctx)
     }
 
     func log(_ entries: [FoodLogEntry]) async {

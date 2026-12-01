@@ -22,8 +22,15 @@ struct FoodTab: View {
                         MacroBar(label: "Proteína", value: s.eaten.protein, goal: Double(s.targets.protein), unit: "g")
                         MacroBar(label: "Carbohidratos", value: s.eaten.carbs, goal: Double(s.targets.carbs), unit: "g")
                         MacroBar(label: "Grasa", value: s.eaten.fat, goal: Double(s.targets.fat), unit: "g")
+                        if let a = s.levelAdvice {
+                            Label(a, systemImage: s.levelStep > 0 ? "arrow.up.circle.fill" : (s.levelStep < 0 ? "arrow.down.circle.fill" : "checkmark.circle.fill"))
+                                .foregroundStyle(s.levelStep == 0 ? Palette.recovery : Palette.amber)
+                        }
+                        MacroBar(label: "Agua", value: s.waterMl / 1000, goal: s.waterGoalMl / 1000, unit: "L")
                     } footer: {
-                        Text("La meta se ajusta sola cada semana según cómo cambia tu peso.")
+                        Text(store.state.profile.customTargets != nil
+                             ? "Metas de tu plan. Pésate en ayunas 3 veces por semana y Pulso te dice si subir o bajar de nivel. Todo sin lactosa: leche deslactosada entera."
+                             : "La meta se ajusta sola cada semana según cómo cambia tu peso.")
                     }
                 }
 

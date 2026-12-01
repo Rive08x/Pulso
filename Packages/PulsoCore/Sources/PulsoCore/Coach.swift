@@ -11,10 +11,14 @@ public struct CoachInput: Sendable {
     public var hour: Int
     public var calibrating: Bool
     public var bedtime: String?
+    public var restDay: Bool
+    public var creatineDone: Bool?
 
     public init(recovery: Int? = nil, zone: Zone? = nil, acwr: Double? = nil, sleepDebtMinutes: Double? = nil,
                 routineName: String? = nil, trainedToday: Bool = false, proteinLeft: Int? = nil,
-                hour: Int, calibrating: Bool = false, bedtime: String? = nil) {
+                hour: Int, calibrating: Bool = false, bedtime: String? = nil, restDay: Bool = false, creatineDone: Bool? = nil) {
+        self.restDay = restDay
+        self.creatineDone = creatineDone
         self.recovery = recovery
         self.zone = zone
         self.acwr = acwr
@@ -40,6 +44,8 @@ public enum Coach {
             first = "Debes \(Sleep.format(minutes: debt)) de sueño. Duérmete a las \(i.bedtime ?? "22:30")."
         } else if i.trainedToday {
             first = i.hour >= 19 ? "Buen entreno. Ahora a recuperar: cena con proteína." : "Buen entreno hoy."
+        } else if i.restDay {
+            first = "Hoy descansas. Come todo tu plan y duérmete antes de las 23:30."
         } else if i.zone == .red {
             first = "Recuperación baja (\(i.recovery ?? 0) %). Hoy técnica ligera o descanso."
         } else if let r = i.acwr, r > 1.5 {
@@ -52,8 +58,10 @@ public enum Coach {
             first = "Hoy toca \(routine)."
         }
 
-        guard let left = i.proteinLeft, left > 15 else { return first }
-        if i.hour >= 17 && left >= 60 { return first + " Vas atrasado: faltan \(left) g de proteína." }
-        return first + " Te faltan \(left) g de proteína."
+        let creatine = i.creatineDone == false && i.hour >= 10
+        guard let left = i.proteinLeft, left > 15 else { return creatine ? first + " Falta tu creatina." : first }
+        let tail = creatine ? " y tu creatina." : "."
+        if i.hour >= 17 && left >= 60 { return first + " Vas atrasado: faltan \(left) g de proteína" + tail }
+        return first + " Te faltan \(left) g de proteína" + tail
     }
 }

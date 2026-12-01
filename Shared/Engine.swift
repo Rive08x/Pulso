@@ -52,6 +52,9 @@ struct DaySnapshot: Codable, Equatable, Sendable {
     var eaten = Nutrients.zero
     var targets = MacroTargets(kcal: 2800, protein: 150, carbs: 340, fat: 68)
     var waterMl = 0.0
+    var waterGoalMl = 3000.0
+    var levelAdvice: String?
+    var levelStep = 0
 
     var coach = "Abre Pulso en tu iPhone para empezar."
 
@@ -85,6 +88,8 @@ enum Engine {
         var profile: Profile
         var routineName: String?
         var trainedToday: Bool
+        var restDay: Bool = false
+        var creatineDone: Bool? = nil
     }
 
     static func trimp(of w: HKWorkout, restingHR: Double, maxHR: Double, sex: Sex) -> Double {
@@ -227,13 +232,19 @@ enum Engine {
         s.waterMl = await waterT ?? 0
         let tdee = Nutrition.tdee(avgBasal: Stats.mean(basal.map(\.value)), avgActive: Stats.mean(active.map(\.value)), profile: profile)
         let adj = Nutrition.weeklyAdjustment(weights: weights.map { (date: $0.start, kg: $0.value) }, goal: profile.goal, now: now)
-        s.targets = Nutrition.targets(tdee: tdee, profile: profile, adjustment: adj, trainingDay: ctx.routineName != nil)
+        s.targets = profile.customTargets ?? Nutrition.targets(tdee: tdee, profile: profile, adjustment: adj, trainingDay: ctx.routineName != nil)
+        s.waterGoalMl = profile.waterGoalMl ?? 3000
+        if profile.customTargets != nil, let a = BulkLevel.advice(weights: weights.map { (date: $0.start, kg: $0.value) }, start: profile.bulkStart, now: now) {
+            s.levelAdvice = a.text
+            s.levelStep = a.step
+        }
 
         let trained = ctx.trainedToday || workouts.contains { $0.startDate >= today && $0.workoutActivityType == .traditionalStrengthTraining }
         s.coach = Coach.message(CoachInput(recovery: s.recovery, zone: s.zone, acwr: s.acwr, sleepDebtMinutes: debt,
                                            routineName: ctx.routineName, trainedToday: trained, proteinLeft: s.proteinLeft,
                                            hour: cal.component(.hour, from: now), calibrating: s.calibrating,
-                                           bedtime: s.bedtime.map { Sleep.clock(minutesAfterMidnight: $0) }))
+                                           bedtime: s.bedtime.map { Sleep.clock(minutesAfterMidnight: $0) },
+                                           restDay: ctx.restDay, creatineDone: ctx.creatineDone))
         s.updated = now
         return s
     }

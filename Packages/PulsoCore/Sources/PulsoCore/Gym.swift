@@ -47,6 +47,26 @@ public enum Muscle: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// How an exercise is loaded and logged.
+public enum LoadKind: String, Codable, Sendable {
+    case kg, lb
+    /// Body weight; the number is optional extra weight in kg.
+    case bodyweight
+    /// Held for time; "reps" are seconds.
+    case seconds
+
+    public var unit: String {
+        switch self {
+        case .kg: return "kg"
+        case .lb: return "lb"
+        case .bodyweight: return "kg extra"
+        case .seconds: return "s"
+        }
+    }
+
+    public var toKg: Double { self == .lb ? 0.453592 : 1 }
+}
+
 public struct Exercise: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
@@ -59,9 +79,17 @@ public struct Exercise: Codable, Identifiable, Hashable, Sendable {
     public let barbell: Bool
     /// Hevy's exercise title, to find its template id.
     public let hevyTitle: String?
+    public let load: LoadKind
+    /// Weight can't go up easily (fixed dumbbells, body weight): progress with reps, tempo, range, then load.
+    public let limited: Bool
+    /// Sessions in a row at the top of the range before adding weight (2 on a weight stack).
+    public let topSessions: Int
+    /// Short technique tip shown while logging.
+    public let cue: String?
 
     public init(id: String, name: String, primary: Muscle, secondary: [Muscle] = [], increment: Double = 2.5,
-                compound: Bool = false, barbell: Bool = false, hevyTitle: String? = nil) {
+                compound: Bool = false, barbell: Bool = false, hevyTitle: String? = nil,
+                load: LoadKind = .kg, limited: Bool = false, topSessions: Int = 1, cue: String? = nil) {
         self.id = id
         self.name = name
         self.primary = primary
@@ -70,13 +98,89 @@ public struct Exercise: Codable, Identifiable, Hashable, Sendable {
         self.compound = compound
         self.barbell = barbell
         self.hevyTitle = hevyTitle
+        self.load = load
+        self.limited = limited || load == .seconds
+        self.topSessions = max(1, topSessions)
+        self.cue = cue
     }
+
+    public var usesWeight: Bool { load != .seconds }
+
+    /// "90 lb", "+5 kg", "peso corporal"
+    public func format(weight: Double) -> String {
+        switch load {
+        case .seconds: return ""
+        case .bodyweight: return weight > 0 ? "+\(Progression.formatKg(weight)) kg" : "peso corporal"
+        default: return "\(Progression.formatKg(weight)) \(load.unit)"
+        }
+    }
+
+    public var repsUnit: String { load == .seconds ? "s" : "reps" }
 
     public var restSeconds: Int { compound ? 150 : 90 }
 }
 
 public enum ExerciseLibrary {
     public static let all: [Exercise] = [
+        // Home gym (Marcy stack in lb, dumbbells, pull-up bar, low/high pulley)
+        Exercise(id: "m-chest-press", name: "Press de pecho (Marcy)", primary: .chest, secondary: [.triceps, .shoulders], increment: 10, compound: true,
+                 hevyTitle: "Chest Press (Machine)", load: .lb, topSessions: 2,
+                 cue: "Codos a 45°, omóplatos pegados al respaldo. Baja en 2 s y empuja fuerte."),
+        Exercise(id: "m-pike", name: "Lagartija pica con pies elevados", primary: .shoulders, secondary: [.triceps], increment: 5, compound: true,
+                 hevyTitle: "Pike Pushup", load: .bodyweight, limited: true,
+                 cue: "Pies en una silla, cadera en V. Coronilla al piso entre las manos y empuja. Pie más alto = más difícil."),
+        Exercise(id: "m-pecdeck", name: "Peck-deck", primary: .chest, increment: 10, hevyTitle: "Butterfly (Pec Deck)", load: .lb, topSessions: 2,
+                 cue: "Espalda pegada. Junta con el pecho, aprieta 1 s y regresa en 3."),
+        Exercise(id: "m-lat-wide", name: "Jalón al pecho, barra ancha", primary: .back, secondary: [.biceps], increment: 10, compound: true,
+                 hevyTitle: "Lat Pulldown (Cable)", load: .lb, topSessions: 2,
+                 cue: "Primero baja los hombros, luego dobla codos. Barra al pecho alto. Si te meces, es mucho peso."),
+        Exercise(id: "m-tri-rope", name: "Extensión de tríceps con cuerda", primary: .triceps, increment: 10, hevyTitle: "Triceps Rope Pushdown", load: .lb, topSessions: 2,
+                 cue: "Codos pegados y fijos. Separa la cuerda al final. Llega a 15 en las tres series antes de subir."),
+        Exercise(id: "m-lateral", name: "Elevación lateral con mancuerna", primary: .shoulders, increment: 5, hevyTitle: "Lateral Raise (Dumbbell)", load: .lb, limited: true,
+                 cue: "Hasta la altura del hombro, levantando con el codo. Baja en 3 s."),
+        Exercise(id: "m-bulgarian", name: "Sentadilla búlgara con mancuernas", primary: .quads, secondary: [.glutes], increment: 5, compound: true,
+                 hevyTitle: "Bulgarian Split Squat", load: .lb, limited: true,
+                 cue: "Pie de atrás en el asiento de la Marcy, 80 % del peso adelante. Anota UNA mancuerna. Por pierna."),
+        Exercise(id: "m-leg-ext", name: "Extensión de pierna (Marcy)", primary: .quads, increment: 10, hevyTitle: "Leg Extension (Machine)", load: .lb, topSessions: 2,
+                 cue: "Sube en 1 s, aprieta arriba, baja en 3. Sin azotar las placas."),
+        Exercise(id: "m-sl-rdl", name: "Peso muerto rumano a una pierna", primary: .hamstrings, secondary: [.glutes], increment: 5,
+                 hevyTitle: "Single Leg Romanian Deadlift (Dumbbell)", load: .lb, limited: true,
+                 cue: "Mancuerna en la mano contraria. Cadera atrás hasta sentir el femoral, espalda plana. Por pierna."),
+        Exercise(id: "m-leg-curl", name: "Curl femoral (Marcy)", primary: .hamstrings, increment: 10, hevyTitle: "Lying Leg Curl (Machine)", load: .lb, topSessions: 2,
+                 cue: "Cadera pegada al pad. Lento en las dos direcciones."),
+        Exercise(id: "m-calf", name: "Pantorrilla a una pierna en escalón", primary: .calves, increment: 5, hevyTitle: "Single Leg Standing Calf Raise", load: .lb, limited: true,
+                 cue: "Talón colgando, estira abajo, sube y pausa 1 s. Mancuerna cuando sea fácil. Por pierna."),
+        Exercise(id: "m-plank", name: "Plancha", primary: .abs, increment: 0, hevyTitle: "Plank", load: .seconds,
+                 cue: "Codos bajo hombros, pompas apretadas. Si la cadera se hunde, se acabó la serie."),
+        Exercise(id: "m-pullup", name: "Dominadas", primary: .back, secondary: [.biceps], increment: 2.5, compound: true, hevyTitle: "Pull Up", load: .bodyweight, limited: true,
+                 cue: "Rango completo, sin patada. Con 8 limpias en la primera serie, cuélgate peso con el cinturón."),
+        Exercise(id: "m-cable-row", name: "Remo en polea baja", primary: .back, secondary: [.biceps], increment: 10, compound: true,
+                 hevyTitle: "Seated Cable Row - V Grip (Cable)", load: .lb, topSessions: 2,
+                 cue: "Pecho arriba, jala al ombligo con codos pegados y aprieta omóplatos 1 s."),
+        Exercise(id: "m-1arm-row", name: "Remo a una mano en polea baja", primary: .back, secondary: [.biceps], increment: 10,
+                 hevyTitle: "Single Arm Cable Row", load: .lb, topSessions: 2,
+                 cue: "Estira al frente dejando ir el omóplato y jala a la cadera, sin girar. Por brazo."),
+        Exercise(id: "m-facepull", name: "Face pull con cuerda", primary: .shoulders, secondary: [.traps], increment: 10, hevyTitle: "Face Pull", load: .lb, topSessions: 2,
+                 cue: "Polea alta. Jala a la frente abriendo las manos, codos altos. Siempre ligero."),
+        Exercise(id: "m-preacher", name: "Curl en pad predicador", primary: .biceps, increment: 10, hevyTitle: "Preacher Curl (Machine)", load: .lb, topSessions: 2,
+                 cue: "Barra en polea baja, brazos en el pad. Baja en 2 s hasta casi estirar."),
+        Exercise(id: "m-hammer", name: "Curl martillo con mancuernas", primary: .biceps, secondary: [.forearms], increment: 5, hevyTitle: "Hammer Curl (Dumbbell)", load: .lb, limited: true,
+                 cue: "Palmas enfrentadas, codos al costado, sin balancear."),
+        Exercise(id: "m-lunge", name: "Zancadas caminando con mancuernas", primary: .quads, secondary: [.glutes], increment: 5, compound: true,
+                 hevyTitle: "Walking Lunge (Dumbbell)", load: .lb, limited: true,
+                 cue: "Paso largo, rodilla casi al piso, torso vertical. Anota UNA mancuerna. Por pierna."),
+        Exercise(id: "m-stepup", name: "Subidas al banco (step-up)", primary: .quads, secondary: [.glutes], increment: 5, compound: true, hevyTitle: "Step Up", load: .lb, limited: true,
+                 cue: "Escalón a la rodilla. Sube solo con la pierna de arriba y baja en 3 s. Por pierna."),
+        Exercise(id: "m-standing-curl", name: "Curl femoral de pie con tobillera", primary: .hamstrings, increment: 10, hevyTitle: "Standing Leg Curls", load: .lb, topSessions: 2,
+                 cue: "Tobillera en polea baja, talón a la pompa, el muslo no se mueve. Por pierna."),
+        Exercise(id: "m-glute-bridge", name: "Puente de glúteo a una pierna", primary: .glutes, secondary: [.hamstrings], increment: 5, hevyTitle: "Single Leg Glute Bridge", load: .bodyweight, limited: true,
+                 cue: "Espalda alta en el banco, una pierna arriba. Aprieta la pompa 1 s. Por pierna."),
+        Exercise(id: "m-leg-raise", name: "Elevación de piernas colgado", primary: .abs, increment: 0, hevyTitle: "Hanging Leg Raise", load: .bodyweight, limited: true,
+                 cue: "Sube con el abdomen, sin columpiarte. Rodillas dobladas al principio."),
+        Exercise(id: "m-cable-curl", name: "Curl en polea baja con barra", primary: .biceps, increment: 10, hevyTitle: "Bicep Curl (Cable)", load: .lb, topSessions: 2,
+                 cue: "Tensión todo el recorrido. Codos fijos al costado."),
+        Exercise(id: "m-reverse-pec", name: "Pájaros en el peck-deck", primary: .shoulders, secondary: [.traps], increment: 10, hevyTitle: "Rear Delt Reverse Fly (Machine)", load: .lb, topSessions: 2,
+                 cue: "Sentado al revés. Abre con codos suaves apretando atrás del hombro. Ligero."),
         // Legs
         Exercise(id: "squat", name: "Sentadilla", primary: .quads, secondary: [.glutes, .hamstrings], compound: true, barbell: true, hevyTitle: "Squat (Barbell)"),
         Exercise(id: "front-squat", name: "Sentadilla frontal", primary: .quads, secondary: [.glutes], compound: true, barbell: true, hevyTitle: "Front Squat"),
@@ -182,13 +286,45 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
     /// Exercises that are not in the library (from Hevy or typed in).
     public var customExercises: [Exercise]
     public var hevyId: String?
+    /// Calendar weekdays (1 = domingo … 7 = sábado). Empty = the routine rotates in order.
+    public var weekdays: [Int]
+    public var note: String?
 
-    public init(id: UUID = UUID(), name: String, exercises: [RoutineExercise], customExercises: [Exercise] = [], hevyId: String? = nil) {
+    public init(id: UUID = UUID(), name: String, exercises: [RoutineExercise], customExercises: [Exercise] = [], hevyId: String? = nil,
+                weekdays: [Int] = [], note: String? = nil) {
         self.id = id
         self.name = name
         self.exercises = exercises
         self.customExercises = customExercises
         self.hevyId = hevyId
+        self.weekdays = weekdays
+        self.note = note
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, exercises, customExercises, hevyId, weekdays, note }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        exercises = try c.decode([RoutineExercise].self, forKey: .exercises)
+        customExercises = try c.decodeIfPresent([Exercise].self, forKey: .customExercises) ?? []
+        hevyId = try c.decodeIfPresent(String.self, forKey: .hevyId)
+        weekdays = try c.decodeIfPresent([Int].self, forKey: .weekdays) ?? []
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+    }
+
+    public static let weekdayNames = ["", "Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+    public var weekdayText: String { weekdays.sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.map { Routine.weekdayNames[$0] }.joined(separator: " · ") }
+
+    /// Today's routine: by weekday when the plan has days, otherwise the next one in rotation. nil = rest day.
+    public static func forToday(_ routines: [Routine], next: Int, date: Date = Date(), calendar: Calendar = .current) -> Routine? {
+        guard !routines.isEmpty else { return nil }
+        if routines.contains(where: { !$0.weekdays.isEmpty }) {
+            let wd = calendar.component(.weekday, from: date)
+            return routines.first { $0.weekdays.contains(wd) }
+        }
+        return routines[next % routines.count]
     }
 
     public func exercise(_ id: String) -> Exercise? {
@@ -212,9 +348,33 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
 }
 
 public enum RoutinePresets {
-    static func r(_ id: String, _ sets: Int, _ lo: Int, _ hi: Int) -> RoutineExercise {
-        RoutineExercise(exerciseId: id, sets: sets, repMin: lo, repMax: hi)
+    static func r(_ id: String, _ sets: Int, _ lo: Int, _ hi: Int, rest: Int? = nil, start: Double? = nil) -> RoutineExercise {
+        RoutineExercise(exerciseId: id, sets: sets, repMin: lo, repMax: hi, restSeconds: rest, startWeight: start)
     }
+
+    /// Álvaro's 5-day home plan (Marcy stack, dumbbells, pull-up bar). Lun · Mar · Jue · Sáb · Dom.
+    public static let alvaro: [Routine] = [
+        Routine(name: "Torso A · Empuje", exercises: [
+            r("m-chest-press", 4, 6, 10, rest: 120, start: 90), r("m-pike", 3, 8, 12, rest: 90), r("m-pecdeck", 3, 10, 12, rest: 90),
+            r("m-lat-wide", 3, 10, 12, rest: 90), r("m-tri-rope", 3, 12, 15, rest: 60), r("m-lateral", 3, 12, 15, rest: 60, start: 15),
+        ], weekdays: [2], note: "~50 min · pecho, hombro y tríceps"),
+        Routine(name: "Pierna A", exercises: [
+            r("m-bulgarian", 4, 8, 12, rest: 120), r("m-leg-ext", 4, 10, 15, rest: 90), r("m-sl-rdl", 3, 10, 12, rest: 90),
+            r("m-leg-curl", 3, 12, 15, rest: 90), r("m-calf", 3, 15, 20, rest: 60), r("m-plank", 3, 30, 60, rest: 60),
+        ], weekdays: [3], note: "~45 min · tu día prioritario"),
+        Routine(name: "Torso B · Jalón", exercises: [
+            r("m-pullup", 4, 5, 8, rest: 120), r("m-cable-row", 4, 10, 12, rest: 120), r("m-1arm-row", 3, 10, 12, rest: 90),
+            r("m-facepull", 3, 12, 15, rest: 60), r("m-preacher", 3, 10, 12, rest: 60), r("m-hammer", 3, 10, 12, rest: 60),
+        ], weekdays: [5], note: "~50 min · espalda y bíceps"),
+        Routine(name: "Pierna B", exercises: [
+            r("m-lunge", 4, 8, 12, rest: 120), r("m-stepup", 4, 8, 12, rest: 90), r("m-standing-curl", 3, 12, 15, rest: 90),
+            r("m-leg-ext", 3, 12, 15, rest: 60), r("m-glute-bridge", 3, 12, 15, rest: 60), r("m-leg-raise", 3, 8, 12, rest: 60),
+        ], weekdays: [7], note: "~45 min · la sesión más pesada"),
+        Routine(name: "Domingo corto · Brazo y core", exercises: [
+            r("m-lateral", 4, 12, 15, rest: 60, start: 15), r("m-hammer", 3, 10, 12, rest: 60), r("m-cable-curl", 3, 10, 12, rest: 60),
+            r("m-tri-rope", 3, 12, 15, rest: 60), r("m-reverse-pec", 3, 12, 15, rest: 60), r("m-leg-raise", 3, 10, 15, rest: 45),
+        ], weekdays: [1], note: "~30 min · aguanta una desvelada"),
+    ]
 
     public static let upperLower: [Routine] = [
         Routine(name: "Torso A", exercises: [r("bench", 4, 6, 8), r("bb-row", 4, 6, 8), r("incline-db", 3, 8, 12),
@@ -244,17 +404,24 @@ public struct LoggedSet: Codable, Hashable, Sendable {
     public var rpe: Double?
     public var date: Date
     public var warmup: Bool
+    /// Unit the weight was logged in (lb on the Marcy stack). nil = kg.
+    public var unit: LoadKind?
 
-    public init(exerciseId: String, weight: Double, reps: Int, rpe: Double? = nil, date: Date = Date(), warmup: Bool = false) {
+    public init(exerciseId: String, weight: Double, reps: Int, rpe: Double? = nil, date: Date = Date(), warmup: Bool = false,
+                unit: LoadKind? = nil) {
         self.exerciseId = exerciseId
         self.weight = weight
         self.reps = reps
         self.rpe = rpe
         self.date = date
         self.warmup = warmup
+        self.unit = unit
     }
 
-    public var volume: Double { weight * Double(reps) }
+    public var weightKg: Double { weight * (unit ?? .kg).toKg }
+
+    /// Volume in kg; timed sets don't count.
+    public var volume: Double { unit == .seconds ? 0 : weightKg * Double(reps) }
 }
 
 public struct WorkoutLog: Codable, Identifiable, Sendable, Hashable {
@@ -320,16 +487,39 @@ public enum Progression {
         }
         let last = working.filter { calendar.startOfDay(for: $0.date) == lastDay }
         let top = last.map(\.weight).max() ?? 0
-        let atTop = last.filter { $0.weight == top }
         let inc = exercise?.increment ?? 2.5
-        let easy = atTop.allSatisfy { ($0.rpe ?? 8) <= 8.5 }
-        if atTop.count >= re.sets, atTop.allSatisfy({ $0.reps >= re.repMax }), easy, zone != .red, inc > 0 {
-            return SetSuggestion(sets: sets, weight: top + inc, reps: re.repMin,
-                                 note: note ?? "Sube +\(formatKg(inc)) kg", lastTime: last)
+        let unit = exercise?.load.unit ?? "kg"
+
+        // A session "maxes out" when every working set at the top weight reached the top of the range.
+        func maxedOut(_ day: [LoggedSet]) -> Bool {
+            let w = day.map(\.weight).max() ?? 0
+            let atTop = day.filter { $0.weight == w }
+            return atTop.count >= re.sets && atTop.allSatisfy { $0.reps >= re.repMax && ($0.rpe ?? 8) <= 8.5 }
         }
+        let days = Dictionary(grouping: working) { calendar.startOfDay(for: $0.date) }.sorted { $0.key > $1.key }.map(\.value)
+        let needed = exercise?.topSessions ?? 1
+        let streak = days.prefix(needed).filter { maxedOut($0) && ($0.map(\.weight).max() ?? 0) == top }.count
+
+        if streak >= needed, zone != .red {
+            if exercise?.limited == true || inc <= 0 {
+                // Fixed dumbbells / body weight: harder before heavier.
+                let steps = exercise?.load == .seconds
+                    ? "Tope: sube a la siguiente variante o +10 s."
+                    : "Tope logrado. Siguiente: baja en 4 s, luego más rango, luego a una pierna, luego mochila (1 L = 1 kg)."
+                return SetSuggestion(sets: sets, weight: top, reps: re.repMax, note: note ?? steps, lastTime: last)
+            }
+            return SetSuggestion(sets: sets, weight: top + inc, reps: re.repMin,
+                                 note: note ?? "Sube +\(formatKg(inc)) \(unit). Te van a salir menos reps: es normal.", lastTime: last)
+        }
+        let atTop = last.filter { $0.weight == top }
         let minReps = atTop.map(\.reps).min() ?? re.repMin
         let reps = min(re.repMax, max(re.repMin, minReps + 1))
-        return SetSuggestion(sets: sets, weight: top, reps: reps, note: note, lastTime: last)
+        if needed > 1, maxedOut(last), zone != .red {
+            return SetSuggestion(sets: sets, weight: top, reps: re.repMax,
+                                 note: note ?? "Tope una vez: repítelo hoy y la próxima subes +\(formatKg(inc)) \(unit).", lastTime: last)
+        }
+        return SetSuggestion(sets: sets, weight: top, reps: reps,
+                             note: note ?? "Deja 1–2 reps en reserva; solo la última serie va con todo.", lastTime: last)
     }
 
     /// Warm-up ramp for a heavy first set: 50 % × 8, 70 % × 5, 85 % × 3 (rounded to the increment).
