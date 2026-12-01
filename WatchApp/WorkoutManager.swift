@@ -57,6 +57,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         hrSum = 0; hrCount = 0; heartRate = 0; activeKcal = 0
         loadSuggestion()
         start = Date()
+        isActive = true   // show the logger right away; HealthKit catches up
 
         let config = HKWorkoutConfiguration()
         config.activityType = .traditionalStrengthTraining
@@ -74,7 +75,6 @@ final class WorkoutManager: NSObject, ObservableObject {
         } catch {
             store.lastError = "Sin sesión de Salud: \(error.localizedDescription)"
         }
-        isActive = true
     }
 
     func loadSuggestion() {

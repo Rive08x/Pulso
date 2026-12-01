@@ -16,7 +16,7 @@ struct GymPage: View {
                         let e = r.exercise(re.exerciseId)
                         let sug = Progression.suggest(for: re, exercise: e, history: store.allSets, zone: store.snapshot?.zone)
                         HStack {
-                            Text(e?.name ?? re.exerciseId).lineLimit(1)
+                            Text(e?.name ?? re.exerciseId).lineLimit(1).minimumScaleFactor(0.75)
                             Spacer(minLength: 4)
                             Text(sug.weight > 0 ? (e?.format(weight: sug.weight) ?? Progression.formatKg(sug.weight)) : re.repText)
                                 .fontWeight(.semibold)
