@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Nutrients: Codable, Sendable, Equatable {
+public struct Nutrients: Codable, Sendable, Hashable {
     public var kcal: Double
     public var protein: Double
     public var carbs: Double
