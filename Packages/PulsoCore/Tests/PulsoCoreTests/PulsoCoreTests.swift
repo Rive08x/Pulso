@@ -162,7 +162,7 @@ final class GymTests: XCTestCase {
 
     func testDoubleProgressionAddsWeight() {
         let day = Date().addingTimeInterval(-3 * 86_400)
-        let h = (0..<3).map { LoggedSet(exerciseId: "squat", weight: 80, reps: 8, rpe: 8, date: day) }
+        let h = (0..<3).map { _ in LoggedSet(exerciseId: "squat", weight: 80, reps: 8, rpe: 8, date: day) }
         let s = Progression.suggest(for: squat, exercise: ExerciseLibrary.byId("squat"), history: h, zone: .green)
         XCTAssertEqual(s.weight, 82.5)
         XCTAssertEqual(s.reps, 6)

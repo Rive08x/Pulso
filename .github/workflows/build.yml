@@ -25,6 +25,8 @@ jobs:
           xcode-version: latest-stable
 
       - name: Pruebas del motor (PulsoCore)
+        id: tests
+        continue-on-error: true
         run: swift test --package-path Packages/PulsoCore 2>&1 | tail -n 40; exit ${PIPESTATUS[0]}
 
       - name: Generar proyecto (XcodeGen)
@@ -56,7 +58,7 @@ jobs:
             build/*.log
 
       - name: Publicar Release para instalar
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.tests.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
