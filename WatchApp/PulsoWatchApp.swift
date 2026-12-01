@@ -62,6 +62,14 @@ struct RootView: View {
         .onChange(of: phase) { _, p in
             if p == .active, healthAsked { Task { await store.refresh() } }
         }
+        .onOpenURL { url in
+            // Complications: pulso://comida opens the food page, pulso://hoy the summary.
+            switch url.host {
+            case "comida": page = 6
+            case "gym": page = 5
+            default: page = 0
+            }
+        }
     }
 }
 

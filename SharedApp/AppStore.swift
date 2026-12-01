@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 import PulsoCore
 
 /// What each device keeps on disk. The iPhone is the editor; the watch gets a copy over WatchConnectivity.
@@ -77,8 +78,16 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Hands today's plan, what you ate and the scores to the complications.
+    func publishWidgets() {
+        SharedData.write(WidgetData(schoolPlan: state.schoolPlan, freePlan: state.freePlan, calendar: state.calendar,
+                                    eatenDay: SchoolCalendar.key(Date()), eaten: todayFoods.map(\.name), snapshot: snapshot))
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     private func save() {
         if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
+        publishWidgets()
         #if os(iOS)
         Sync.shared.pushState()
         #endif
@@ -171,6 +180,7 @@ final class AppStore: ObservableObject {
         let ctx = Engine.Context(profile: state.profile, routineName: trainedToday ? nil : todayRoutine?.name, trainedToday: trainedToday,
                                  restDay: restDay, creatineDone: state.profile.creatineDaily == true ? creatineToday : nil)
         snapshot = await Engine.compute(ctx)
+        publishWidgets()
         #if os(iOS)
         Reminders.schedule(self)
         #endif

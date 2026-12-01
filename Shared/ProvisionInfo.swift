@@ -1,18 +1,25 @@
 import Foundation
 
-/// Reads the signing profile's expiration date (free Apple ID profiles last 7 days)
-/// so the app can warn before it stops opening.
+/// Reads the signing profile: its expiration date (free Apple ID profiles last 7 days)
+/// and the App Group the installer grants, used to share data with the complications.
 enum ProvisionInfo {
-    static var expiration: Date? {
+    static let plist: [String: Any]? = {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               let start = data.range(of: Data("<?xml".utf8)),
               let end = data.range(of: Data("</plist>".utf8)) else { return nil }
         let plistData = data.subdata(in: start.lowerBound..<end.upperBound)
-        guard let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any] else {
-            return nil
-        }
-        return plist["ExpirationDate"] as? Date
+        return try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any]
+    }()
+
+    static var expiration: Date? { plist?["ExpirationDate"] as? Date }
+
+    static var appGroups: [String] {
+        (plist?["Entitlements"] as? [String: Any])?["com.apple.security.application-groups"] as? [String] ?? []
+    }
+
+    static var hasHealthKit: Bool {
+        (plist?["Entitlements"] as? [String: Any])?["com.apple.developer.healthkit"] as? Bool ?? false
     }
 
     static var daysLeft: Int? {
