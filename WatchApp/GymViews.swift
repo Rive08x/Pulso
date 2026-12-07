@@ -235,13 +235,17 @@ struct RestView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let left = max(0, (workout.restEnd ?? ctx.date).timeIntervalSince(ctx.date))
-            VStack(spacing: 6) {
+            VStack(spacing: 5) {
                 ZStack {
                     Ring(progress: workout.restTotal > 0 ? left / workout.restTotal : 0, lineWidth: 8, color: Palette.strain)
                     VStack(spacing: 0) {
                         Text(String(format: "%d:%02d", Int(left) / 60, Int(left) % 60))
-                            .font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
-                        Text("descanso").font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+                            .font(.system(size: 28, weight: .heavy, design: .rounded)).monospacedDigit()
+                        // Your pulse coming down is the best sign you are ready for the next set.
+                        Text(workout.heartRate > 0 ? "♥ \(Int(workout.heartRate))" : "♥ —")
+                            .font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit()
+                            .foregroundStyle(Palette.heart)
+                            .contentTransition(.numericText())
                     }
                 }
                 .frame(width: 104, height: 104)

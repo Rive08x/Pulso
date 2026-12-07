@@ -30,7 +30,8 @@ enum Reminders {
         let state = store.state
         let eatenToday = Set(store.todayFoods.map(\.name))
         center.getPendingNotificationRequests { pending in
-            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix("meal-") })
+            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix("meal-") || $0.hasPrefix("sign-") })
+            scheduleSignature(center)
             guard state.mealReminders else { return }
             let cal = Calendar.current
             let today = cal.startOfDay(for: Date())
@@ -47,6 +48,23 @@ enum Reminders {
                     center.add(UNNotificationRequest(identifier: id(key, slot), content: content(slot, type: type, key: key), trigger: trigger))
                 }
             }
+        }
+    }
+
+    /// Warns 2 days, 1 day and 3 hours before the free 7-day signature runs out.
+    static func scheduleSignature(_ center: UNUserNotificationCenter) {
+        guard let end = ProvisionInfo.expiration else { return }
+        let cal = Calendar.current
+        for (hours, text) in [(48.0, "en 2 días"), (24.0, "mañana"), (3.0, "en 3 horas")] {
+            let fire = end.addingTimeInterval(-hours * 3600)
+            guard fire > Date() else { continue }
+            let c = UNMutableNotificationContent()
+            c.title = "Renueva Pulso: la firma vence \(text)"
+            c.body = "Conecta el iPhone a la compu, abre el instalador y dale Sign and install. Si no, Pulso deja de abrir."
+            c.sound = .default
+            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            center.add(UNNotificationRequest(identifier: "sign-\(Int(hours))", content: c,
+                                             trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
         }
     }
 

@@ -80,7 +80,7 @@ public enum FoodParser {
         if words.first == "de" { words.removeFirst() }
 
         let query = words.joined(separator: " ")
-        let results = db.search(query, limit: 5)
+        let results = db.search(query, limit: 15)
         guard let item = results.first else { return nil }
 
         var quantity = qty ?? 1

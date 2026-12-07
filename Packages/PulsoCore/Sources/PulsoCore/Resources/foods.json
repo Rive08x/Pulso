@@ -47,14 +47,18 @@
 "n": "Chilaquiles con huevo",
 "a": [
 "chilaquiles con huevo",
-"chilaquiles de la escuela"
+"chilaquiles de la escuela",
+"huevo con chilaquiles",
+"plato de huevo con chilaquiles",
+"huevos con chilaquiles",
+"chilaquiles con huevo estrellado"
 ],
 "c": "Mi plan",
 "k": 180,
 "p": 7.5,
 "cb": 17,
 "f": 9.5,
-"u": "plato:280"
+"u": "plato:280|plato grande:400|medio plato:140"
 },
 {
 "n": "Pan con miel",
@@ -74,7 +78,10 @@
 "pollo",
 "pechuga",
 "pollo asado",
-"pollo a la plancha"
+"pollo a la plancha",
+"pollo deshebrado",
+"pollo a la plancha con verduras",
+"pollo cocido"
 ],
 "c": "Proteínas",
 "k": 165,
@@ -751,7 +758,9 @@
 "n": "Sopa de fideo",
 "a": [
 "fideo",
-"sopa aguada"
+"sopa aguada",
+"sopa de pasta",
+"sopa casera"
 ],
 "c": "Tortillas y cereales",
 "k": 55,
@@ -1062,7 +1071,9 @@
 "n": "Taco dorado",
 "a": [
 "tacos dorados",
-"taquito dorado"
+"taquito dorado",
+"tacos dorados de papa",
+"taco de papa"
 ],
 "c": "Tacos y antojitos",
 "k": 260,
@@ -1894,7 +1905,10 @@
 "n": "Fruta picada",
 "a": [
 "coctel de frutas",
-"vaso de fruta"
+"vaso de fruta",
+"fruta con chile",
+"fruta con limon",
+"fruta"
 ],
 "c": "Frutas",
 "k": 45,
@@ -2185,7 +2199,9 @@
 {
 "n": "Almendras",
 "a": [
-"almendra"
+"almendra",
+"mix de nueces",
+"nueces mixtas"
 ],
 "c": "Semillas",
 "k": 579,
@@ -2275,7 +2291,11 @@
 "coca cola",
 "refresco",
 "soda",
-"pepsi"
+"pepsi",
+"refresco de sabor",
+"sprite",
+"fanta",
+"manzanita"
 ],
 "c": "Bebidas",
 "k": 42,
@@ -2398,7 +2418,10 @@
 "n": "Leche con chocolate",
 "a": [
 "chocomilk",
-"leche chocolatada"
+"leche chocolatada",
+"leche saborizada",
+"leche de fresa",
+"lala fresa"
 ],
 "c": "Bebidas",
 "k": 80,
@@ -2559,7 +2582,12 @@
 "a": [
 "sabritas",
 "papas de bolsa",
-"chips"
+"chips",
+"ruffles",
+"doritos",
+"cheetos",
+"takis",
+"frituras"
 ],
 "c": "Snacks y postres",
 "k": 536,
@@ -2621,7 +2649,8 @@
 "n": "Helado",
 "a": [
 "nieve",
-"helados"
+"helados",
+"nieve de garrafa"
 ],
 "c": "Snacks y postres",
 "k": 207,
@@ -2758,5 +2787,799 @@
 "cb": 75,
 "f": 2,
 "u": "scoop:100"
+},
+{
+"n": "Sopa Knorr de fideo",
+"a": [
+"sopa knorr",
+"knorr",
+"knor",
+"sopa de sobre",
+"sopa de letras",
+"sopa de estrellas",
+"sopa de municiones",
+"sopa de codito",
+"sopa knor"
+],
+"c": "Platillos",
+"k": 34,
+"p": 1,
+"cb": 6.4,
+"f": 0.4,
+"u": "plato:250|taza:240"
+},
+{
+"n": "Crema Knorr",
+"a": [
+"crema de elote",
+"crema de champiñones",
+"crema de sobre",
+"crema knor"
+],
+"c": "Platillos",
+"k": 60,
+"p": 2,
+"cb": 8,
+"f": 2.3,
+"u": "plato:250"
+},
+{
+"n": "Huevos con jamón",
+"a": [
+"huevo con jamon",
+"huevos revueltos con jamon"
+],
+"c": "Platillos",
+"k": 170,
+"p": 12,
+"cb": 1.5,
+"f": 12.5,
+"u": "plato:180"
+},
+{
+"n": "Huevos con salchicha",
+"a": [
+"huevo con salchicha",
+"huevos con weenies"
+],
+"c": "Platillos",
+"k": 190,
+"p": 11,
+"cb": 2,
+"f": 15,
+"u": "plato:190"
+},
+{
+"n": "Huevos con chorizo",
+"a": [
+"huevo con chorizo"
+],
+"c": "Platillos",
+"k": 230,
+"p": 12,
+"cb": 1.5,
+"f": 19,
+"u": "plato:180"
+},
+{
+"n": "Omelette de jamón y queso",
+"a": [
+"omelette",
+"omelet",
+"omelette de queso"
+],
+"c": "Platillos",
+"k": 190,
+"p": 13,
+"cb": 1.5,
+"f": 14.5,
+"u": "pieza:180"
+},
+{
+"n": "Sincronizada",
+"a": [
+"sincronizadas",
+"quesadilla de jamon"
+],
+"c": "Tacos y antojitos",
+"k": 260,
+"p": 13,
+"cb": 22,
+"f": 13,
+"u": "pieza:130"
+},
+{
+"n": "Taco de asada",
+"a": [
+"tacos de asada",
+"tacos de carne asada",
+"taco de carne asada"
+],
+"c": "Tacos y antojitos",
+"k": 210,
+"p": 13,
+"cb": 17,
+"f": 10,
+"u": "taco:90"
+},
+{
+"n": "Taco de birria",
+"a": [
+"tacos de birria",
+"quesabirria",
+"quesabirrias"
+],
+"c": "Tacos y antojitos",
+"k": 250,
+"p": 14,
+"cb": 16,
+"f": 14,
+"u": "taco:100"
+},
+{
+"n": "Taco de frijol",
+"a": [
+"tacos de frijol",
+"tortilla con frijoles"
+],
+"c": "Tacos y antojitos",
+"k": 170,
+"p": 6,
+"cb": 26,
+"f": 4.5,
+"u": "taco:80"
+},
+{
+"n": "Taco de huevo",
+"a": [
+"tacos de huevo",
+"tortilla con huevo"
+],
+"c": "Tacos y antojitos",
+"k": 190,
+"p": 9,
+"cb": 17,
+"f": 9.5,
+"u": "taco:90"
+},
+{
+"n": "Taco de chorizo",
+"a": [
+"tacos de chorizo"
+],
+"c": "Tacos y antojitos",
+"k": 280,
+"p": 11,
+"cb": 17,
+"f": 18,
+"u": "taco:85"
+},
+{
+"n": "Burrito de frijol con queso",
+"a": [
+"burrito de frijoles",
+"burrito de frijol"
+],
+"c": "Tacos y antojitos",
+"k": 210,
+"p": 8,
+"cb": 27,
+"f": 7.5,
+"u": "pieza:220"
+},
+{
+"n": "Lonche de pierna",
+"a": [
+"lonche",
+"lonches",
+"lonche de jamon"
+],
+"c": "Tacos y antojitos",
+"k": 240,
+"p": 12,
+"cb": 28,
+"f": 9,
+"u": "pieza:300"
+},
+{
+"n": "Torta de pollo",
+"a": [
+"torta de pollo deshebrado"
+],
+"c": "Tacos y antojitos",
+"k": 225,
+"p": 12,
+"cb": 28,
+"f": 7,
+"u": "pieza:300"
+},
+{
+"n": "Empanada",
+"a": [
+"empanadas"
+],
+"c": "Tacos y antojitos",
+"k": 290,
+"p": 8,
+"cb": 30,
+"f": 15,
+"u": "pieza:100"
+},
+{
+"n": "Tostada de frijol con queso",
+"a": [
+"tostadas de frijol",
+"tostada de frijoles"
+],
+"c": "Tacos y antojitos",
+"k": 230,
+"p": 8,
+"cb": 26,
+"f": 10,
+"u": "pieza:70"
+},
+{
+"n": "Nachos con queso",
+"a": [
+"nachos",
+"nachos con carne"
+],
+"c": "Comida rápida",
+"k": 300,
+"p": 8,
+"cb": 30,
+"f": 17,
+"u": "orden:200"
+},
+{
+"n": "Carne en su jugo",
+"a": [
+"carne en su jugo"
+],
+"c": "Platillos",
+"k": 95,
+"p": 9,
+"cb": 4,
+"f": 5,
+"u": "plato:400"
+},
+{
+"n": "Pollo en salsa verde",
+"a": [
+"pollo en salsa",
+"pollo en salsa roja",
+"pollo guisado"
+],
+"c": "Platillos",
+"k": 130,
+"p": 15,
+"cb": 3,
+"f": 6.5,
+"u": "plato:250"
+},
+{
+"n": "Pechuga empanizada",
+"a": [
+"pollo empanizado",
+"pechuga empanizada"
+],
+"c": "Proteínas",
+"k": 240,
+"p": 22,
+"cb": 12,
+"f": 11,
+"u": "pieza:150"
+},
+{
+"n": "Pollo frito",
+"a": [
+"kfc",
+"pollo frito pieza",
+"pollo crujiente"
+],
+"c": "Comida rápida",
+"k": 260,
+"p": 19,
+"cb": 9,
+"f": 16.5,
+"u": "pieza:110"
+},
+{
+"n": "Costillas BBQ",
+"a": [
+"costillas",
+"costilla de cerdo"
+],
+"c": "Proteínas",
+"k": 290,
+"p": 20,
+"cb": 8,
+"f": 20,
+"u": "porción:200"
+},
+{
+"n": "Salchichas a la mexicana",
+"a": [
+"salchichas guisadas"
+],
+"c": "Platillos",
+"k": 170,
+"p": 8,
+"cb": 5,
+"f": 13,
+"u": "plato:200"
+},
+{
+"n": "Papas con chorizo",
+"a": [
+"papas con chorizo"
+],
+"c": "Platillos",
+"k": 180,
+"p": 6,
+"cb": 14,
+"f": 11,
+"u": "porción:150"
+},
+{
+"n": "Arroz con huevo",
+"a": [
+"arroz con huevo estrellado"
+],
+"c": "Platillos",
+"k": 160,
+"p": 6,
+"cb": 21,
+"f": 5.5,
+"u": "plato:250"
+},
+{
+"n": "Espagueti rojo",
+"a": [
+"espagueti",
+"spaghetti rojo",
+"espagueti con jitomate"
+],
+"c": "Platillos",
+"k": 130,
+"p": 4,
+"cb": 22,
+"f": 3,
+"u": "plato:250"
+},
+{
+"n": "Espagueti blanco",
+"a": [
+"espagueti con crema",
+"spaghetti blanco"
+],
+"c": "Platillos",
+"k": 170,
+"p": 4.5,
+"cb": 21,
+"f": 7.5,
+"u": "plato:250"
+},
+{
+"n": "Frijoles con queso",
+"a": [
+"frijoles con queso"
+],
+"c": "Tortillas y cereales",
+"k": 150,
+"p": 8.5,
+"cb": 16,
+"f": 6,
+"u": "porción:150"
+},
+{
+"n": "Frijoles charros",
+"a": [
+"frijoles charros",
+"frijoles puercos"
+],
+"c": "Platillos",
+"k": 110,
+"p": 7,
+"cb": 11,
+"f": 4,
+"u": "plato:300"
+},
+{
+"n": "Pan con crema de cacahuate",
+"a": [
+"pan tostado con crema de cacahuate",
+"pan con mantequilla de mani"
+],
+"c": "Mi plan",
+"k": 380,
+"p": 14,
+"cb": 38,
+"f": 20,
+"u": "rebanada:40"
+},
+{
+"n": "Sándwich de crema de cacahuate y mermelada",
+"a": [
+"pb and j",
+"sandwich de cacahuate"
+],
+"c": "Comida rápida",
+"k": 350,
+"p": 11,
+"cb": 45,
+"f": 14,
+"u": "pieza:110"
+},
+{
+"n": "Sándwich de pollo",
+"a": [
+"sandwich de pollo"
+],
+"c": "Comida rápida",
+"k": 215,
+"p": 14,
+"cb": 24,
+"f": 6.5,
+"u": "pieza:170"
+},
+{
+"n": "Cereal con leche",
+"a": [
+"cereal con leche",
+"plato de cereal"
+],
+"c": "Tortillas y cereales",
+"k": 95,
+"p": 3.5,
+"cb": 16,
+"f": 2,
+"u": "tazón:280"
+},
+{
+"n": "Avena cocida con leche",
+"a": [
+"avena con leche",
+"avena cocida",
+"atole de avena"
+],
+"c": "Tortillas y cereales",
+"k": 95,
+"p": 4,
+"cb": 14,
+"f": 2.7,
+"u": "tazón:300"
+},
+{
+"n": "Licuado de avena",
+"a": [
+"licuado de avena con platano"
+],
+"c": "Bebidas",
+"k": 85,
+"p": 3.3,
+"cb": 13,
+"f": 2.2,
+"u": "vaso:400"
+},
+{
+"n": "Malteada",
+"a": [
+"malteada de chocolate",
+"malteada de fresa",
+"milkshake"
+],
+"c": "Bebidas",
+"k": 110,
+"p": 3.5,
+"cb": 17,
+"f": 3,
+"u": "vaso:400"
+},
+{
+"n": "Jugo de caja",
+"a": [
+"jumex",
+"boing",
+"jugo de mango",
+"jugo de manzana",
+"nectar"
+],
+"c": "Bebidas",
+"k": 48,
+"p": 0,
+"cb": 12,
+"f": 0,
+"u": "pieza:250|botella:500"
+},
+{
+"n": "Agua mineral",
+"a": [
+"agua mineral",
+"topo chico",
+"agua con gas"
+],
+"c": "Bebidas",
+"k": 0,
+"p": 0,
+"cb": 0,
+"f": 0,
+"u": "botella:600|lata:355"
+},
+{
+"n": "Pizza hawaiana",
+"a": [
+"pizza de jamon",
+"pizza de queso"
+],
+"c": "Comida rápida",
+"k": 250,
+"p": 11,
+"cb": 31,
+"f": 9,
+"u": "rebanada:110"
+},
+{
+"n": "Hamburguesa doble",
+"a": [
+"hamburguesa doble",
+"doble carne"
+],
+"c": "Comida rápida",
+"k": 280,
+"p": 17,
+"cb": 18,
+"f": 15.5,
+"u": "pieza:280"
+},
+{
+"n": "Papas gajo",
+"a": [
+"papas en gajo",
+"gajos"
+],
+"c": "Comida rápida",
+"k": 250,
+"p": 3.5,
+"cb": 30,
+"f": 13,
+"u": "orden:150"
+},
+{
+"n": "Sub de pollo",
+"a": [
+"subway",
+"sub",
+"baguette de pollo"
+],
+"c": "Comida rápida",
+"k": 150,
+"p": 10,
+"cb": 20,
+"f": 3,
+"u": "pieza:240"
+},
+{
+"n": "Tostilocos",
+"a": [
+"tostilocos",
+"dorilocos"
+],
+"c": "Snacks y postres",
+"k": 230,
+"p": 4,
+"cb": 28,
+"f": 12,
+"u": "bolsa:250"
+},
+{
+"n": "Duritos preparados",
+"a": [
+"duritos",
+"chicharron preparado",
+"duro preparado"
+],
+"c": "Snacks y postres",
+"k": 300,
+"p": 4,
+"cb": 40,
+"f": 14,
+"u": "pieza:60"
+},
+{
+"n": "Gansito",
+"a": [
+"gansitos"
+],
+"c": "Snacks y postres",
+"k": 400,
+"p": 4,
+"cb": 60,
+"f": 16,
+"u": "pieza:50"
+},
+{
+"n": "Pingüinos",
+"a": [
+"pinguinos",
+"chocorroles"
+],
+"c": "Snacks y postres",
+"k": 390,
+"p": 4,
+"cb": 60,
+"f": 15,
+"u": "pieza:40|paquete:80"
+},
+{
+"n": "Donitas",
+"a": [
+"donitas bimbo",
+"donitas espolvoreadas"
+],
+"c": "Snacks y postres",
+"k": 440,
+"p": 5,
+"cb": 58,
+"f": 21,
+"u": "pieza:17|paquete:105"
+},
+{
+"n": "Galletas Emperador",
+"a": [
+"emperador",
+"galletas de chocolate rellenas",
+"principe"
+],
+"c": "Snacks y postres",
+"k": 480,
+"p": 6,
+"cb": 68,
+"f": 20,
+"u": "pieza:15|paquete:91"
+},
+{
+"n": "Paleta de crema",
+"a": [
+"magnum",
+"paleta de chocolate",
+"paleta helada"
+],
+"c": "Snacks y postres",
+"k": 300,
+"p": 4,
+"cb": 28,
+"f": 19,
+"u": "pieza:80"
+},
+{
+"n": "Cuernito",
+"a": [
+"croissant",
+"cuerno"
+],
+"c": "Tortillas y cereales",
+"k": 400,
+"p": 8,
+"cb": 46,
+"f": 21,
+"u": "pieza:60"
+},
+{
+"n": "Bísquet",
+"a": [
+"bisquet",
+"bisquets"
+],
+"c": "Tortillas y cereales",
+"k": 360,
+"p": 7,
+"cb": 45,
+"f": 17,
+"u": "pieza:70"
+},
+{
+"n": "Mermelada",
+"a": [
+"mermelada de fresa"
+],
+"c": "Aderezos",
+"k": 250,
+"p": 0.4,
+"cb": 62,
+"f": 0,
+"u": "cucharada:20"
+},
+{
+"n": "Papa al horno",
+"a": [
+"papa asada",
+"papa rellena"
+],
+"c": "Tortillas y cereales",
+"k": 150,
+"p": 4,
+"cb": 20,
+"f": 6,
+"u": "pieza:300"
+},
+{
+"n": "Puré de papa",
+"a": [
+"pure de papa",
+"pure"
+],
+"c": "Tortillas y cereales",
+"k": 105,
+"p": 2,
+"cb": 16,
+"f": 4,
+"u": "porción:200"
+},
+{
+"n": "Tortilla de harina con frijoles",
+"a": [
+"burrito chico",
+"tortilla de harina con frijol"
+],
+"c": "Tacos y antojitos",
+"k": 230,
+"p": 7.5,
+"cb": 34,
+"f": 7,
+"u": "pieza:110"
+},
+{
+"n": "Queso Oaxaca derretido",
+"a": [
+"queso fundido",
+"queso derretido"
+],
+"c": "Lácteos",
+"k": 320,
+"p": 21,
+"cb": 3,
+"f": 25,
+"u": "porción:60"
+},
+{
+"n": "Cecina",
+"a": [
+"cecina",
+"carne seca",
+"machaca"
+],
+"c": "Proteínas",
+"k": 200,
+"p": 32,
+"cb": 0,
+"f": 8,
+"u": "porción:100"
+},
+{
+"n": "Pechuga de pollo a la mexicana",
+"a": [
+"pollo a la mexicana",
+"fajitas de pollo"
+],
+"c": "Platillos",
+"k": 125,
+"p": 17,
+"cb": 4,
+"f": 4.5,
+"u": "plato:250"
+},
+{
+"n": "Fajitas de res",
+"a": [
+"fajitas",
+"fajitas de arrachera"
+],
+"c": "Platillos",
+"k": 170,
+"p": 17,
+"cb": 5,
+"f": 9,
+"u": "plato:250"
 }
 ]

@@ -35,6 +35,7 @@ struct FoodTab: View {
                 }
 
                 MealPlanSection()
+                SuggestionsSection()
 
                 Section("Escribe o dicta lo que comiste") {
                     TextField("Ej. 3 huevos, 2 tortillas y un café con leche", text: $text, axis: .vertical)
@@ -69,12 +70,13 @@ struct FoodTab: View {
                     if let s = scanStatus { Text(s).font(.footnote) }
                     TextField("Buscar en el menú (\(store.foodDatabase.items.count) alimentos)", text: $query)
                     if !query.isEmpty {
-                        ForEach(store.foodDatabase.search(query, limit: 15)) { item in
+                        let results = store.foodDatabase.search(query)
+                        Text("\(results.count) resultados · P = proteína, C = carbohidratos, G = grasa").font(.caption2).foregroundStyle(.secondary)
+                        ForEach(results) { item in
                             Button { editing = item } label: {
-                                HStack {
+                                VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name).foregroundStyle(.primary)
-                                    Spacer()
-                                    Text("\(Int(item.nutrients(grams: item.defaultPortion.grams).kcal)) kcal / \(item.defaultPortion.name)")
+                                    Text("\(item.macroLine) · por \(item.defaultPortion.name) (\(Int(item.defaultPortion.grams)) g)")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }

@@ -22,12 +22,14 @@ struct SavedState: Codable {
     var mealReminders = true
     /// Foods that couldn't be written to Salud yet (phone locked); retried on the next refresh.
     var pendingFoods: [FoodLogEntry] = []
+    /// Version of the suggested gym plan these routines were last upgraded to.
+    var planVersion = RoutinePresets.planVersion
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case profile, profileSet, routines, nextRoutine, logs, presets, customFoods, hevyKey, hevyTemplates
-        case restTimerEnabled, stateVersion, schoolPlan, freePlan, calendar, mealReminders, pendingFoods
+        case restTimerEnabled, stateVersion, schoolPlan, freePlan, calendar, mealReminders, pendingFoods, planVersion
     }
 
     /// Every field is optional on disk so new versions never wipe what you saved.
@@ -50,6 +52,8 @@ struct SavedState: Codable {
         calendar = (try? c.decode(SchoolCalendar.self, forKey: .calendar)) ?? d.calendar
         mealReminders = (try? c.decode(Bool.self, forKey: .mealReminders)) ?? d.mealReminders
         pendingFoods = (try? c.decode([FoodLogEntry].self, forKey: .pendingFoods)) ?? []
+        // Saved before versions existed = version 1.
+        planVersion = (try? c.decode(Int.self, forKey: .planVersion)) ?? 1
     }
 
     func plan(for type: DayType) -> MealPlan { type == .school ? schoolPlan : freePlan }
@@ -71,7 +75,11 @@ final class AppStore: ObservableObject {
         .appendingPathComponent("pulso-state.json")
 
     private init() {
-        if let data = try? Data(contentsOf: url), let s = try? JSONDecoder().decode(SavedState.self, from: data) {
+        if let data = try? Data(contentsOf: url), var s = try? JSONDecoder().decode(SavedState.self, from: data) {
+            if s.planVersion < RoutinePresets.planVersion {
+                s.routines = RoutinePresets.upgrade(s.routines, from: s.planVersion)
+                s.planVersion = RoutinePresets.planVersion
+            }
             state = s
         } else {
             state = SavedState()
@@ -112,6 +120,33 @@ final class AppStore: ObservableObject {
 
     /// The meal of your plan to eat now, if you haven't logged it.
     var mealNow: MealSlot? { todayPlan.current(minutes: minutesNow, eatenNames: Set(todayFoods.map(\.name))) }
+
+    /// What is still missing from today's targets.
+    var remainingToday: Nutrients {
+        guard let s = snapshot else { return .zero }
+        return Nutrients(kcal: Double(s.targets.kcal), protein: Double(s.targets.protein), carbs: Double(s.targets.carbs), fat: Double(s.targets.fat))
+            .minus(s.eaten)
+    }
+
+    /// Meals sized to what you still need today. Computed on the device, no internet.
+    var mealSuggestions: [MealSuggestion] {
+        let eaten = Set(todayFoods.map(\.name))
+        let left = todayPlan.slots.filter { $0.time > minutesNow - 45 && !$0.items.isEmpty && !$0.items.allSatisfy { eaten.contains($0.name) } }.count
+        let mine = state.presets.map { MealIdea(name: $0.name, kind: .colacion, items: $0.items) }
+        return MealIdeas.suggest(remaining: remainingToday, mealsLeft: max(1, left), hour: minutesNow / 60,
+                                 dislikes: state.profile.dislikeList, lactoseFree: state.profile.lactoseFree == true,
+                                 extra: mine, db: foodDatabase)
+    }
+
+    func logWeight(_ kg: Double) async {
+        do {
+            try await HK.saveWeight(kg: kg)
+            state.profile.weightKg = kg
+        } catch {
+            lastError = "No se pudo guardar el peso: \(error.localizedDescription)"
+        }
+        await refresh()
+    }
 
     func setNoSchoolToday(_ on: Bool) {
         state.calendar.setNoSchool(Date(), on)
@@ -256,6 +291,7 @@ final class AppStore: ObservableObject {
         s.profile = remote.profile
         s.profileSet = remote.profileSet
         s.routines = remote.routines
+        s.planVersion = remote.planVersion
         s.presets = remote.presets
         s.customFoods = remote.customFoods
         s.hevyKey = remote.hevyKey

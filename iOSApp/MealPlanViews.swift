@@ -225,3 +225,40 @@ struct PortionForm: View {
         .navigationTitle(item.name)
     }
 }
+
+/// "¿Qué como?": meals sized to what is still missing today, calculated on the phone.
+struct SuggestionsSection: View {
+    @EnvironmentObject var store: AppStore
+    @State private var showAll = false
+
+    var body: some View {
+        let left = store.remainingToday
+        let ideas = store.mealSuggestions
+        if left.kcal >= 120, !ideas.isEmpty {
+            Section {
+                ForEach(showAll ? ideas : Array(ideas.prefix(3))) { s in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(s.idea.name).font(.subheadline.bold())
+                                Text(s.summary).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Me lo comí") { Task { await store.log(s.items) } }
+                                .buttonStyle(.bordered).tint(Palette.food).font(.caption)
+                        }
+                        Text(s.nutrients.macroLine).font(.caption.monospacedDigit()).foregroundStyle(Palette.food)
+                        Text("\(s.portionText.capitalized). \(s.coverText).").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                if ideas.count > 3 {
+                    Button(showAll ? "Ver menos" : "Ver \(ideas.count - 3) ideas más") { showAll.toggle() }
+                }
+            } header: {
+                Text("¿Qué como? Te faltan \(Int(left.kcal).grouped) kcal y \(Int(left.protein)) g de proteína")
+            } footer: {
+                Text("Se calcula solo, sin internet, con lo que llevas registrado hoy. No sugiere lo que no te gusta (Perfil).")
+            }
+        }
+    }
+}

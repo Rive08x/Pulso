@@ -33,6 +33,11 @@ public struct Profile: Codable, Sendable, Equatable {
     public var lactoseFree: Bool?
     public var waterGoalMl: Double?
     public var creatineDaily: Bool?
+    /// Foods never to suggest ("atún"). nil = the default list.
+    public var dislikes: [String]?
+
+    public static let defaultDislikes = ["atún", "salmón", "tilapia", "camarón", "ceviche", "sushi"]
+    public var dislikeList: [String] { dislikes ?? Profile.defaultDislikes }
 
     public init(sex: Sex, age: Int, heightCm: Double, weightKg: Double, goal: Goal, customTargets: MacroTargets? = nil,
                 bulkStart: Date? = nil, lactoseFree: Bool? = nil, waterGoalMl: Double? = nil, creatineDaily: Bool? = nil) {

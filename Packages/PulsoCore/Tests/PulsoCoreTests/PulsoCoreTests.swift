@@ -287,3 +287,65 @@ final class MealPlanTests: XCTestCase {
         XCTAssertEqual(plan.next(after: 9 * 60 + 40)?.name, "Barrita")
     }
 }
+
+final class Version2Tests: XCTestCase {
+    func testPlanUpgradeKeepsWeightsAndFixesTheMachine() {
+        // The plan as it was saved on the watch before v2.
+        var old = RoutinePresets.alvaro
+        let sunday = old.firstIndex { $0.name.hasPrefix("Domingo") }!
+        old[sunday].exercises = [
+            RoutineExercise(exerciseId: "m-lateral", sets: 4, repMin: 12, repMax: 15, startWeight: 15),
+            RoutineExercise(exerciseId: "m-cable-curl", sets: 3, repMin: 10, repMax: 12),
+            RoutineExercise(exerciseId: "m-reverse-pec", sets: 3, repMin: 12, repMax: 15),
+        ]
+        let new = RoutinePresets.upgrade(old, from: 1)
+        let ids = new[sunday].exercises.map(\.exerciseId)
+        XCTAssertEqual(ids, ["m-chest-press", "m-lateral", "m-overhead-tri", "m-rear-fly"])
+        XCTAssertEqual(new[sunday].exercises[1].startWeight, 15)
+        XCTAssertFalse(new.flatMap(\.exercises).contains { $0.exerciseId == "m-reverse-pec" })
+        XCTAssertTrue(RoutinePresets.alvaro.allSatisfy { r in r.exercises.allSatisfy { r.exercise($0.exerciseId) != nil } })
+        XCTAssertEqual(RoutinePresets.upgrade(new, from: 2), new)
+        // Swapping at home only offers home exercises.
+        let alts = ExerciseLibrary.alternatives(to: ExerciseLibrary.byId("m-rear-fly")!)
+        XCTAssertTrue(alts.allSatisfy { $0.id.hasPrefix("m-") })
+    }
+
+    func testWeeklyVolumeOfThePlan() {
+        var sets: [Muscle: Double] = [:]
+        for r in RoutinePresets.alvaro {
+            for re in r.exercises {
+                guard let e = r.exercise(re.exerciseId) else { continue }
+                sets[e.primary, default: 0] += Double(re.sets)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(sets[.chest] ?? 0, 10)
+        XCTAssertGreaterThanOrEqual(sets[.hamstrings] ?? 0, 11)
+        XCTAssertGreaterThanOrEqual(sets[.calves] ?? 0, 8)
+        XCTAssertGreaterThanOrEqual(sets[.triceps] ?? 0, 8)
+    }
+
+    func testSearchShowsEveryMatchWithMacros() {
+        let db = FoodDatabase.shared
+        XCTAssertGreaterThan(db.items.count, 260)
+        XCTAssertEqual(db.search("sopa knor").first?.name, "Sopa Knorr de fideo")
+        XCTAssertEqual(db.search("huevo con chilaquiles").first?.name, "Chilaquiles con huevo")
+        let tacos = db.search("taco")
+        XCTAssertGreaterThan(tacos.count, 12)
+        XCTAssertGreaterThan(db.search("huevo").count, 8)
+        XCTAssertTrue(db.search("pastor")[0].macroLine.contains(" C · "))
+    }
+
+    func testMealIdeasFillWhatIsMissing() {
+        XCTAssertGreaterThan(MealIdeas.library().count, 48)
+        let left = Nutrients(kcal: 1200, protein: 70, carbs: 140, fat: 35)
+        let s = MealIdeas.suggest(remaining: left, mealsLeft: 1, hour: 20, dislikes: Profile.defaultDislikes, lactoseFree: true)
+        XCTAssertGreaterThanOrEqual(s.count, 5)
+        XCTAssert((900...1500).contains(s[0].nutrients.kcal), "\(s[0].idea.name) \(s[0].nutrients.kcal)")
+        XCTAssertGreaterThan(s[0].nutrients.protein, 45)
+        XCTAssertFalse(s.contains { $0.idea.name.lowercased().contains("atún") })
+        // Two meals left: aim at half.
+        let half = MealIdeas.suggest(remaining: left, mealsLeft: 2, hour: 14)
+        XCTAssert((400...800).contains(half[0].nutrients.kcal), "\(half[0].idea.name) \(half[0].nutrients.kcal)")
+        XCTAssertTrue(MealIdeas.suggest(remaining: Nutrients(kcal: 60, protein: 2, carbs: 5, fat: 1), mealsLeft: 1, hour: 21).isEmpty)
+    }
+}

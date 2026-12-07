@@ -179,8 +179,12 @@ public enum ExerciseLibrary {
                  cue: "Sube con el abdomen, sin columpiarte. Rodillas dobladas al principio."),
         Exercise(id: "m-cable-curl", name: "Curl en polea baja con barra", primary: .biceps, increment: 10, hevyTitle: "Bicep Curl (Cable)", load: .lb, topSessions: 2,
                  cue: "Tensión todo el recorrido. Codos fijos al costado."),
-        Exercise(id: "m-reverse-pec", name: "Pájaros en el peck-deck", primary: .shoulders, secondary: [.traps], increment: 10, hevyTitle: "Rear Delt Reverse Fly (Machine)", load: .lb, topSessions: 2,
-                 cue: "Sentado al revés. Abre con codos suaves apretando atrás del hombro. Ligero."),
+        Exercise(id: "m-rear-fly", name: "Pájaros con mancuernas", primary: .shoulders, secondary: [.traps], increment: 5,
+                 hevyTitle: "Rear Delt Reverse Fly (Dumbbell)", load: .lb, limited: true,
+                 cue: "Inclínate al frente con la espalda plana o el pecho apoyado en el banco. Abre con codos suaves y aprieta atrás del hombro. Ligero y lento."),
+        Exercise(id: "m-overhead-tri", name: "Extensión de tríceps sobre la cabeza", primary: .triceps, increment: 10,
+                 hevyTitle: "Overhead Triceps Extension (Cable)", load: .lb, topSessions: 2,
+                 cue: "De espaldas a la polea con la cuerda. Codos al frente y fijos; estira arriba y baja lento detrás de la cabeza."),
         // Legs
         Exercise(id: "squat", name: "Sentadilla", primary: .quads, secondary: [.glutes, .hamstrings], compound: true, barbell: true, hevyTitle: "Squat (Barbell)"),
         Exercise(id: "front-squat", name: "Sentadilla frontal", primary: .quads, secondary: [.glutes], compound: true, barbell: true, hevyTitle: "Front Squat"),
@@ -242,8 +246,11 @@ public enum ExerciseLibrary {
 
     /// Same primary muscle, compound for compound — for the one-tap swap.
     public static func alternatives(to e: Exercise) -> [Exercise] {
-        all.filter { $0.id != e.id && $0.primary == e.primary }
-            .sorted { ($0.compound == e.compound ? 0 : 1) < ($1.compound == e.compound ? 0 : 1) }
+        let same = all.filter { $0.id != e.id && $0.primary == e.primary }
+        // Training at home: only offer what the home gym can do when there is something.
+        let home = same.filter { $0.id.hasPrefix("m-") }
+        let pool = e.id.hasPrefix("m-") && !home.isEmpty ? home : same
+        return pool.sorted { ($0.compound == e.compound ? 0 : 1) < ($1.compound == e.compound ? 0 : 1) }
     }
 
     public static func search(_ q: String) -> [Exercise] {
@@ -356,25 +363,59 @@ public enum RoutinePresets {
     public static let alvaro: [Routine] = [
         Routine(name: "Torso A · Empuje", exercises: [
             r("m-chest-press", 4, 6, 10, rest: 120, start: 90), r("m-pike", 3, 8, 12, rest: 90), r("m-pecdeck", 3, 10, 12, rest: 90),
-            r("m-lat-wide", 3, 10, 12, rest: 90), r("m-tri-rope", 3, 12, 15, rest: 60), r("m-lateral", 3, 12, 15, rest: 60, start: 15),
+            r("m-lat-wide", 3, 10, 12, rest: 90), r("m-tri-rope", 4, 12, 15, rest: 60), r("m-lateral", 3, 12, 15, rest: 60, start: 15),
         ], weekdays: [2], note: "~50 min · pecho, hombro y tríceps"),
         Routine(name: "Pierna A", exercises: [
             r("m-bulgarian", 4, 8, 12, rest: 120), r("m-leg-ext", 4, 10, 15, rest: 90), r("m-sl-rdl", 3, 10, 12, rest: 90),
-            r("m-leg-curl", 3, 12, 15, rest: 90), r("m-calf", 3, 15, 20, rest: 60), r("m-plank", 3, 30, 60, rest: 60),
+            r("m-leg-curl", 4, 12, 15, rest: 90), r("m-calf", 4, 15, 20, rest: 60), r("m-plank", 3, 30, 60, rest: 60),
         ], weekdays: [3], note: "~45 min · tu día prioritario"),
         Routine(name: "Torso B · Jalón", exercises: [
             r("m-pullup", 4, 5, 8, rest: 120), r("m-cable-row", 4, 10, 12, rest: 120), r("m-1arm-row", 3, 10, 12, rest: 90),
             r("m-facepull", 3, 12, 15, rest: 60), r("m-preacher", 3, 10, 12, rest: 60), r("m-hammer", 3, 10, 12, rest: 60),
         ], weekdays: [5], note: "~50 min · espalda y bíceps"),
         Routine(name: "Pierna B", exercises: [
-            r("m-lunge", 4, 8, 12, rest: 120), r("m-stepup", 4, 8, 12, rest: 90), r("m-standing-curl", 3, 12, 15, rest: 90),
-            r("m-leg-ext", 3, 12, 15, rest: 60), r("m-glute-bridge", 3, 12, 15, rest: 60), r("m-leg-raise", 3, 8, 12, rest: 60),
+            r("m-lunge", 4, 8, 12, rest: 120), r("m-stepup", 4, 8, 12, rest: 90), r("m-standing-curl", 4, 12, 15, rest: 90),
+            r("m-calf", 4, 15, 20, rest: 60), r("m-glute-bridge", 3, 12, 15, rest: 60), r("m-leg-raise", 3, 8, 12, rest: 60),
         ], weekdays: [7], note: "~45 min · la sesión más pesada"),
         Routine(name: "Domingo corto · Brazo y core", exercises: [
-            r("m-lateral", 4, 12, 15, rest: 60, start: 15), r("m-hammer", 3, 10, 12, rest: 60), r("m-cable-curl", 3, 10, 12, rest: 60),
-            r("m-tri-rope", 3, 12, 15, rest: 60), r("m-reverse-pec", 3, 12, 15, rest: 60), r("m-leg-raise", 3, 10, 15, rest: 45),
+            r("m-chest-press", 3, 8, 12, rest: 90), r("m-lateral", 4, 12, 15, rest: 60, start: 15), r("m-rear-fly", 3, 12, 15, rest: 60),
+            r("m-overhead-tri", 4, 10, 15, rest: 60), r("m-hammer", 3, 10, 12, rest: 60), r("m-leg-raise", 3, 10, 15, rest: 45),
         ], weekdays: [1], note: "~30 min · aguanta una desvelada"),
     ]
+
+    /// Bump when the suggested plan changes; saved routines are upgraded in place.
+    public static let planVersion = 2
+
+    /// Applies plan improvements to routines the user already has, keeping their weights and edits.
+    /// v2: no reverse peck-deck (the Marcy can't), chest twice a week, more hamstring, calf and triceps work.
+    public static func upgrade(_ routines: [Routine], from version: Int) -> [Routine] {
+        guard version < 2 else { return routines }
+        return routines.map { routine in
+            var r = routine
+            func index(_ id: String) -> Int? { r.exercises.firstIndex { $0.exerciseId == id } }
+            if let i = index("m-reverse-pec") { r.exercises[i].exerciseId = "m-rear-fly" }
+            if r.name.hasPrefix("Torso A"), let i = index("m-tri-rope") { r.exercises[i].sets = max(4, r.exercises[i].sets) }
+            if r.name.hasPrefix("Pierna A") {
+                if let i = index("m-leg-curl") { r.exercises[i].sets = max(4, r.exercises[i].sets) }
+                if let i = index("m-calf") { r.exercises[i].sets = max(4, r.exercises[i].sets) }
+            }
+            if r.name.hasPrefix("Pierna B") {
+                if let i = index("m-standing-curl") { r.exercises[i].sets = max(4, r.exercises[i].sets) }
+                if index("m-calf") == nil, let i = index("m-leg-ext") {
+                    r.exercises[i] = RoutineExercise(exerciseId: "m-calf", sets: 4, repMin: 15, repMax: 20, restSeconds: 60)
+                }
+            }
+            if r.name.hasPrefix("Domingo") {
+                if index("m-overhead-tri") == nil, let i = index("m-cable-curl") {
+                    r.exercises[i] = RoutineExercise(exerciseId: "m-overhead-tri", sets: 4, repMin: 10, repMax: 15, restSeconds: 60)
+                }
+                if index("m-chest-press") == nil {
+                    r.exercises.insert(RoutineExercise(exerciseId: "m-chest-press", sets: 3, repMin: 8, repMax: 12, restSeconds: 90), at: 0)
+                }
+            }
+            return r
+        }
+    }
 
     public static let upperLower: [Routine] = [
         Routine(name: "Torso A", exercises: [r("bench", 4, 6, 8), r("bb-row", 4, 6, 8), r("incline-db", 3, 8, 12),

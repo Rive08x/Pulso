@@ -74,6 +74,12 @@ struct FoodPage: View {
                 if !store.state.presets.isEmpty {
                     NavigationLink { PresetsView() } label: { Label("Mi plan (combos)", systemImage: "square.stack") }
                 }
+                NavigationLink { SuggestionsView() } label: {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Label("¿Qué como?", systemImage: "sparkles")
+                        Text("Ideas para lo que te falta").font(.system(size: 10, design: .rounded)).foregroundStyle(.secondary)
+                    }
+                }
                 NavigationLink { FoodSearchView() } label: { Label("Buscar en el menú", systemImage: "magnifyingglass") }
                 Button {
                     Task {
@@ -84,6 +90,7 @@ struct FoodPage: View {
                 } label: { Label("Agua 250 ml", systemImage: "drop.fill") }
                 NavigationLink { TodayFoodsView() } label: { Label("Hoy (\(store.todayFoods.count))", systemImage: "list.bullet") }
                 NavigationLink { WatchMealPlanView() } label: { Label("Mi plan de hoy", systemImage: "calendar") }
+                NavigationLink { WeightView(kg: store.state.profile.weightKg) } label: { Label("Peso de hoy", systemImage: "scalemass") }
                 if Calendar.current.component(.weekday, from: Date()) != 1, Calendar.current.component(.weekday, from: Date()) != 7 {
                     Toggle("Hoy no hay clases", isOn: Binding(get: { store.todayType == .free }, set: { store.setNoSchoolToday($0) }))
                         .font(.system(size: 13, design: .rounded))
@@ -160,13 +167,19 @@ struct ParsedFoodView: View {
                         p.quantity = e.quantity
                     }
                 } label: {
-                    FoodRow(entry: p.entry())
+                    VStack(alignment: .leading, spacing: 1) {
+                        FoodRow(entry: p.entry())
+                        Text(p.entry().nutrients.macroLine).font(.system(size: 10, design: .rounded)).foregroundStyle(.secondary)
+                        if !p.alternatives.isEmpty {
+                            Text("Toca para ver \(p.alternatives.count) opciones más").font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(Palette.food)
+                        }
+                    }
                 }
             }
             .onDelete { items.remove(atOffsets: $0) }
             Section {
                 let total = items.reduce(Nutrients.zero) { $0 + $1.nutrients }
-                Text("\(Int(total.kcal)) kcal · \(Int(total.protein)) g proteína").font(.system(size: 13, design: .rounded))
+                Text(total.macroLine).font(.system(size: 12, design: .rounded))
                 Button {
                     let entries = items.map { $0.entry() }
                     Task { await store.log(entries) }
@@ -221,14 +234,13 @@ struct PortionEditor: View {
                 }
                 .tint(Palette.food)
                 if !alternatives.isEmpty {
-                    Text("¿Era otra cosa?").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+                    Text("¿Era otra cosa? (\(alternatives.count) opciones)").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
                     ForEach(alternatives) { alt in
-                        Button(alt.name) {
+                        Button {
                             item = alt
                             portion = alt.defaultPortion
                             quantity = 1
-                        }
-                        .font(.system(size: 13, design: .rounded))
+                        } label: { FoodItemRow(item: alt) }
                     }
                 }
             }
@@ -249,8 +261,10 @@ struct FoodSearchView: View {
                     NavigationLink(c) { FoodListView(title: c, items: db.items(in: c)) }
                 }
             } else {
-                ForEach(db.search(query)) { item in
-                    NavigationLink(item.name) { LogItemView(item: item) }
+                let results = db.search(query)
+                Text("\(results.count) resultados").font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+                ForEach(results) { item in
+                    NavigationLink { LogItemView(item: item) } label: { FoodItemRow(item: item) }
                 }
             }
         }
@@ -263,7 +277,7 @@ struct FoodListView: View {
     let items: [FoodItem]
     var body: some View {
         List(items) { item in
-            NavigationLink(item.name) { LogItemView(item: item) }
+            NavigationLink { LogItemView(item: item) } label: { FoodItemRow(item: item) }
         }
         .navigationTitle(title)
     }
@@ -338,5 +352,108 @@ struct WatchMealPlanView: View {
             }
         }
         .navigationTitle("Mi plan")
+    }
+}
+
+/// A food with its macros per default serving: P = proteína, C = carbohidratos, G = grasa.
+struct FoodItemRow: View {
+    let item: FoodItem
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(item.name).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(2)
+            Text(item.macroLine).font(.system(size: 10.5, design: .rounded)).foregroundStyle(.secondary)
+            Text("por \(item.defaultPortion.name) (\(Int(item.defaultPortion.grams)) g)").font(.system(size: 9.5, design: .rounded)).foregroundStyle(.tertiary)
+        }
+    }
+}
+
+/// Meals sized to what is still missing today. Everything is calculated on the watch.
+struct SuggestionsView: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let left = store.remainingToday
+        let ideas = store.mealSuggestions
+        List {
+            Section {
+                Text("Te faltan \(Int(left.kcal).grouped) kcal").font(.system(size: 15, weight: .heavy, design: .rounded))
+                Text("\(Int(left.protein)) g proteína · \(Int(left.carbs)) g carbs · \(Int(left.fat)) g grasa")
+                    .font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+            }
+            if ideas.isEmpty {
+                Text(left.kcal < 120 ? "Ya llegaste a tu meta de hoy." : "Abre Pulso un momento para leer tus datos.")
+                    .font(.system(size: 13, design: .rounded)).foregroundStyle(.secondary)
+            }
+            ForEach(ideas) { s in
+                NavigationLink { SuggestionDetail(s: s) } label: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(s.idea.name).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(2)
+                        Text(s.nutrients.macroLine).font(.system(size: 10.5, design: .rounded)).foregroundStyle(Palette.food)
+                        Text(s.portionText).font(.system(size: 10, design: .rounded)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle("¿Qué como?")
+    }
+}
+
+struct SuggestionDetail: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    let s: MealSuggestion
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(s.idea.name).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(Palette.food)
+                ForEach(s.items) { e in
+                    HStack(alignment: .top) {
+                        Text(e.name).lineLimit(2)
+                        Spacer(minLength: 4)
+                        Text(e.servingText).foregroundStyle(.secondary)
+                    }
+                    .font(.system(size: 12, design: .rounded))
+                }
+                Text(s.nutrients.macroLine).font(.system(size: 12, weight: .bold, design: .rounded))
+                Text(s.coverText).font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+                Button {
+                    Task { await store.log(s.items) }
+                    dismiss()
+                } label: {
+                    Text("Me lo comí").bold().frame(maxWidth: .infinity)
+                }
+                .tint(Palette.food)
+            }
+        }
+    }
+}
+
+/// Morning weigh-in with the crown; goes to Salud and drives the "sube de nivel" rule.
+struct WeightView: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State var kg: Double
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("Peso en ayunas").font(.system(size: 12, design: .rounded)).foregroundStyle(.secondary)
+            Text(String(format: "%.1f kg", kg))
+                .font(.system(size: 34, weight: .heavy, design: .rounded)).monospacedDigit()
+                .focusable()
+                .digitalCrownRotation($kg, from: 30, through: 200, by: 0.1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
+            if let a = store.snapshot?.levelAdvice {
+                Text(a).font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
+            Button {
+                Task { await store.logWeight((kg * 10).rounded() / 10) }
+                dismiss()
+            } label: {
+                Text("Guardar").bold().frame(maxWidth: .infinity)
+            }
+            .tint(Palette.energy)
+        }
+        .navigationTitle("Peso")
     }
 }

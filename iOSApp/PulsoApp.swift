@@ -298,6 +298,12 @@ struct PlanTargetsSection: View {
                 }
             }
             Toggle("Sin lactosa", isOn: Binding(get: { profile.lactoseFree == true }, set: { profile.lactoseFree = $0 }))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("No me gusta (separado por comas)").font(.caption).foregroundStyle(.secondary)
+                TextField("atún, pescado…", text: Binding(
+                    get: { profile.dislikeList.joined(separator: ", ") },
+                    set: { profile.dislikes = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
+            }
             Toggle("Creatina 5 g diario", isOn: Binding(get: { profile.creatineDaily == true }, set: { profile.creatineDaily = $0 }))
             Stepper("Agua: \(String(format: "%.2f", (profile.waterGoalMl ?? 3000) / 1000)) L",
                     value: Binding(get: { profile.waterGoalMl ?? 3000 }, set: { profile.waterGoalMl = $0 }), in: 1500...5000, step: 250)

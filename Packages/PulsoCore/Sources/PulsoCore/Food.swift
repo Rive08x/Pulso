@@ -15,6 +15,15 @@ public struct Nutrients: Codable, Sendable, Hashable {
 
     public static let zero = Nutrients(kcal: 0, protein: 0, carbs: 0, fat: 0)
 
+    /// "264 kcal · 11 P · 34 C · 10 G" (proteína, carbohidratos, grasa en gramos)
+    public var macroLine: String {
+        "\(Int(kcal.rounded())) kcal · \(Int(protein.rounded())) P · \(Int(carbs.rounded())) C · \(Int(fat.rounded())) G"
+    }
+
+    public func minus(_ o: Nutrients) -> Nutrients {
+        Nutrients(kcal: max(0, kcal - o.kcal), protein: max(0, protein - o.protein), carbs: max(0, carbs - o.carbs), fat: max(0, fat - o.fat))
+    }
+
     public static func + (a: Nutrients, b: Nutrients) -> Nutrients {
         Nutrients(kcal: a.kcal + b.kcal, protein: a.protein + b.protein, carbs: a.carbs + b.carbs, fat: a.fat + b.fat)
     }
@@ -54,6 +63,9 @@ public struct FoodItem: Codable, Sendable, Identifiable, Hashable {
     }
 
     public var defaultPortion: Portion { portions[0] }
+
+    /// "264 kcal · 11 P · 34 C · 10 G" for one default serving.
+    public var macroLine: String { nutrients(grams: defaultPortion.grams).macroLine }
 
     public func nutrients(grams: Double) -> Nutrients { per100 * (grams / 100) }
 
@@ -156,7 +168,8 @@ public final class FoodDatabase: @unchecked Sendable {
 
     public func items(in category: String) -> [FoodItem] { items.filter { $0.category == category } }
 
-    public func search(_ query: String, limit: Int = 20) -> [FoodItem] {
+    /// Every food that matches, best first. Loose on purpose: any word, a prefix, a piece of a word or a typo counts.
+    public func search(_ query: String, limit: Int = 60) -> [FoodItem] {
         let q = Text.tokens(query)
         guard !q.isEmpty else { return [] }
         var scored: [(FoodItem, Double)] = []
@@ -168,6 +181,7 @@ public final class FoodDatabase: @unchecked Sendable {
                     if k.contains(t) { hits += 1 }
                     else if k.contains(where: { ($0.count >= 3 && t.count >= 3 && ($0.hasPrefix(t) || t.hasPrefix($0))) }) { hits += 0.8 }
                     else if t.count >= 5, k.contains(where: { Text.editDistanceAtMostOne($0, t) }) { hits += 0.7 }
+                    else if t.count >= 3, k.contains(where: { $0.contains(t) }) { hits += 0.5 }
                 }
                 guard hits > 0 else { continue }
                 var s = 2 * hits / Double(q.count) + hits / Double(k.count)
