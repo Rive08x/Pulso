@@ -1,0 +1,13 @@
+/* Siri phrases for Pulso (Spanish). Every phrase must say the app name. */
+"Anota comida en ${applicationName}" = "Anota comida en ${applicationName}";
+"Registra comida en ${applicationName}" = "Registra comida en ${applicationName}";
+"Comí en ${applicationName}" = "Comí en ${applicationName}";
+"Anota en ${applicationName}" = "Anota en ${applicationName}";
+"Ya comí en ${applicationName}" = "Ya comí en ${applicationName}";
+"Registra lo que toca en ${applicationName}" = "Registra lo que toca en ${applicationName}";
+"Anota agua en ${applicationName}" = "Anota agua en ${applicationName}";
+"Tomé agua en ${applicationName}" = "Tomé agua en ${applicationName}";
+"Anota creatina en ${applicationName}" = "Anota creatina en ${applicationName}";
+"Ya me tomé la creatina en ${applicationName}" = "Ya me tomé la creatina en ${applicationName}";
+"Cuánto me falta en ${applicationName}" = "Cuánto me falta en ${applicationName}";
+"Qué me toca en ${applicationName}" = "Qué me toca en ${applicationName}";

@@ -14,7 +14,7 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "0.3.0"
+    MARKETING_VERSION: "0.3.1"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
@@ -32,6 +32,7 @@ targets:
       path: iOSApp/Info.plist
       properties:
         CFBundleDisplayName: Pulso
+        CFBundleLocalizations: [es, es-419, es-MX]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSCameraUsageDescription: Pulso usa la cámara solo para leer el código de barras de tus alimentos.
@@ -64,6 +65,7 @@ targets:
       path: WatchApp/Info.plist
       properties:
         CFBundleDisplayName: Pulso
+        CFBundleLocalizations: [es, es-419, es-MX]
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.pulsocoach.pulso
         WKBackgroundModes: [workout-processing]
