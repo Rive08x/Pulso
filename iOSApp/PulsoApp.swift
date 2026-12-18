@@ -270,6 +270,7 @@ struct ProfileTab: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Instalación") {
+                    Text(ProvisionInfo.version)
                     Text(ProvisionInfo.summary)
                     Text("Si la firma vence, abre el instalador en tu compu para renovarla. No pierdes datos: todo vive en Salud.")
                         .font(.footnote).foregroundStyle(.secondary)

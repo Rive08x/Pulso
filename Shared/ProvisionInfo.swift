@@ -27,6 +27,12 @@ enum ProvisionInfo {
         return Calendar.current.dateComponents([.day], from: Date(), to: expiration).day
     }
 
+    /// "Pulso 0.3.1 (16)", to check which version each device really has.
+    static var version: String {
+        let i = Bundle.main.infoDictionary ?? [:]
+        return "Pulso \(i["CFBundleShortVersionString"] as? String ?? "?") (\(i["CFBundleVersion"] as? String ?? "?"))"
+    }
+
     static var summary: String {
         guard let days = daysLeft else { return "Firma: sin perfil" }
         if days <= 0 { return "La firma vence hoy" }

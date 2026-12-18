@@ -132,6 +132,7 @@ struct TodayPage: View {
                     Text("Entrenos esta semana: \(week.done) de \(week.planned)").font(.system(size: 12, design: .rounded))
                 }
                 if s?.calibrating == true { CalibratingNote() }
+                Text("\(ProvisionInfo.version) · \(ProvisionInfo.summary)").font(.system(size: 9, design: .rounded)).foregroundStyle(.tertiary)
                 if !ProvisionInfo.hasHealthKit && !AppStore.demo {
                     Text("Esta instalación no tiene permiso de Salud. Reinstala con el instalador nuevo.")
                         .font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.amber)
