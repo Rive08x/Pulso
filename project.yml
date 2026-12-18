@@ -32,6 +32,8 @@ targets:
       path: iOSApp/Info.plist
       properties:
         CFBundleDisplayName: Pulso
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [es, es-419, es-MX]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -65,6 +67,8 @@ targets:
       path: WatchApp/Info.plist
       properties:
         CFBundleDisplayName: Pulso
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [es, es-419, es-MX]
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.pulsocoach.pulso
@@ -96,6 +100,8 @@ targets:
       path: WatchWidgets/Info.plist
       properties:
         CFBundleDisplayName: Pulso
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHealthShareUsageDescription: Pulso lee tu frecuencia cardiaca, HRV y sueño para mostrar tu energía en la carátula.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
