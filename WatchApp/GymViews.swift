@@ -30,6 +30,12 @@ struct GymPage: View {
                         Text(store.trainedToday ? "Entrenar otra vez" : "Empezar").bold().frame(maxWidth: .infinity)
                     }
                     .tint(Palette.strain)
+                    Button {
+                        Task { await workout.begin(r.short) }
+                    } label: {
+                        Text("Sin pila: versión de 20 min").frame(maxWidth: .infinity)
+                    }
+                    .font(.system(size: 13, design: .rounded))
                     NavigationLink("Otra rutina") { RoutinePicker() }
                         .font(.system(size: 13, design: .rounded))
                     MuscleFreshness()

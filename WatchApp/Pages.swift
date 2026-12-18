@@ -126,6 +126,11 @@ struct TodayPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
                     .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                let week = store.weekTraining
+                HStack(spacing: 6) {
+                    Ring(progress: Double(week.done) / Double(max(1, week.planned)), lineWidth: 4, color: Palette.strain).frame(width: 20, height: 20)
+                    Text("Entrenos esta semana: \(week.done) de \(week.planned)").font(.system(size: 12, design: .rounded))
+                }
                 if s?.calibrating == true { CalibratingNote() }
                 if !ProvisionInfo.hasHealthKit && !AppStore.demo {
                     Text("Esta instalación no tiene permiso de Salud. Reinstala con el instalador nuevo.")

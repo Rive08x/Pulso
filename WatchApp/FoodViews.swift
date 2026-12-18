@@ -41,11 +41,17 @@ struct FoodPage: View {
 
                 TextField("Dicta lo que comiste", text: $dictated)
                     .onSubmit {
-                        parsed = FoodParser.parse(dictated, db: store.foodDatabase)
-                        if parsed.isEmpty { flash("No entendí. Prueba: «dos tacos de pastor y una coca»") }
+                        let r = FoodParser.parseDetailed(dictated, db: store.foodDatabase)
+                        parsed = r.found
+                        if !r.missing.isEmpty {
+                            store.state.unknownFoods.append(contentsOf: r.missing.map { PendingFood(text: $0) })
+                            for t in r.missing { Sync.shared.send(unknownFood: t) }
+                            flash("No tengo «\(r.missing.joined(separator: ", "))»: lo guardé para agregarlo.")
+                        }
                         dictated = ""
                         showParsed = !parsed.isEmpty
                     }
+                Text("O dile a Siri: «Anota comida en Pulso»").font(.system(size: 10, design: .rounded)).foregroundStyle(.secondary)
 
                 Button {
                     quick(FoodLogEntry(foodId: nil, name: "Proteína rápida", portionName: "porción", quantity: 1, grams: 38,

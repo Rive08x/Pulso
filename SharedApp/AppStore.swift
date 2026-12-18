@@ -24,12 +24,17 @@ struct SavedState: Codable {
     var pendingFoods: [FoodLogEntry] = []
     /// Version of the suggested gym plan these routines were last upgraded to.
     var planVersion = RoutinePresets.planVersion
+    /// Things you said that weren't in the menu.
+    var unknownFoods: [PendingFood] = []
+    /// When you usually train (minutes after midnight) and whether to remind you.
+    var trainingTime = 18 * 60
+    var trainingReminders = true
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case profile, profileSet, routines, nextRoutine, logs, presets, customFoods, hevyKey, hevyTemplates
-        case restTimerEnabled, stateVersion, schoolPlan, freePlan, calendar, mealReminders, pendingFoods, planVersion
+        case restTimerEnabled, stateVersion, schoolPlan, freePlan, calendar, mealReminders, pendingFoods, planVersion, unknownFoods, trainingTime, trainingReminders
     }
 
     /// Every field is optional on disk so new versions never wipe what you saved.
@@ -54,6 +59,9 @@ struct SavedState: Codable {
         pendingFoods = (try? c.decode([FoodLogEntry].self, forKey: .pendingFoods)) ?? []
         // Saved before versions existed = version 1.
         planVersion = (try? c.decode(Int.self, forKey: .planVersion)) ?? 1
+        unknownFoods = (try? c.decode([PendingFood].self, forKey: .unknownFoods)) ?? []
+        trainingTime = (try? c.decode(Int.self, forKey: .trainingTime)) ?? d.trainingTime
+        trainingReminders = (try? c.decode(Bool.self, forKey: .trainingReminders)) ?? d.trainingReminders
     }
 
     func plan(for type: DayType) -> MealPlan { type == .school ? schoolPlan : freePlan }
@@ -88,13 +96,18 @@ final class AppStore: ObservableObject {
 
     /// Hands today's plan, what you ate and the scores to the complications.
     func publishWidgets() {
+        let w = weekTraining
         SharedData.write(WidgetData(schoolPlan: state.schoolPlan, freePlan: state.freePlan, calendar: state.calendar,
-                                    eatenDay: SchoolCalendar.key(Date()), eaten: todayFoods.map(\.name), snapshot: snapshot))
+                                    eatenDay: SchoolCalendar.key(Date()), eaten: todayFoods.map(\.name), snapshot: snapshot,
+                                    weekDone: w.done, weekPlanned: w.planned, todayRoutine: trainedToday ? nil : todayRoutine?.name))
         WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func save() {
         if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
+        if !trainedToday, todayRoutine != nil, let d = daysSinceWorkout, d >= 4 {
+            snapshot?.coach = "Llevas \(d) días sin entrenar. Hoy no tiene que ser perfecto: haz la versión corta de 20 min."
+        }
         publishWidgets()
         #if os(iOS)
         Sync.shared.pushState()
@@ -163,6 +176,22 @@ final class AppStore: ObservableObject {
         #if os(iOS)
         Reminders.cancelToday(slot)
         #endif
+    }
+
+    /// Workouts done Monday–Sunday this week vs the plan's training days.
+    var weekTraining: (done: Int, planned: Int) {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2
+        let start = cal.dateInterval(of: .weekOfYear, for: Date())?.start ?? Date()
+        let days = Set(state.logs.filter { $0.start >= start }.map { cal.startOfDay(for: $0.start) })
+        let planned = state.routines.contains { !$0.weekdays.isEmpty } ? state.routines.reduce(0) { $0 + $1.weekdays.count } : 4
+        return (days.count, planned)
+    }
+
+    /// Days since the last workout (nil = never).
+    var daysSinceWorkout: Int? {
+        guard let last = state.logs.map(\.start).max() else { return nil }
+        return Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: last), to: Calendar.current.startOfDay(for: Date())).day
     }
 
     var trainedToday: Bool {
@@ -292,6 +321,9 @@ final class AppStore: ObservableObject {
         s.profileSet = remote.profileSet
         s.routines = remote.routines
         s.planVersion = remote.planVersion
+        s.trainingTime = remote.trainingTime
+        s.trainingReminders = remote.trainingReminders
+        s.unknownFoods = remote.unknownFoods
         s.presets = remote.presets
         s.customFoods = remote.customFoods
         s.hevyKey = remote.hevyKey

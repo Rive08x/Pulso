@@ -225,6 +225,14 @@ struct ProfileTab: View {
                 PlanTargetsSection(profile: $store.state.profile)
                 Section("Gym") {
                     Toggle("Descanso automático con vibración", isOn: $store.state.restTimerEnabled)
+                    Toggle("Recordarme entrenar", isOn: $store.state.trainingReminders)
+                    DatePicker("Hora de entrenar", selection: Binding(
+                        get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(TimeInterval(store.state.trainingTime * 60)) },
+                        set: { d in
+                            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                            store.state.trainingTime = (c.hour ?? 18) * 60 + (c.minute ?? 0)
+                        }), displayedComponents: .hourAndMinute)
+                    NavigationLink("Mi semana (reporte para Claude)") { WeeklyReportView() }
                 }
                 Section {
                     SecureField("Llave de API de Hevy", text: $store.state.hevyKey)

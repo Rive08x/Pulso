@@ -64,6 +64,11 @@ struct GymTab: View {
                     if let s = importStatus { Text(s).font(.footnote) }
                 }
 
+                Section {
+                    NavigationLink { WeeklyReportView() } label: {
+                        Label("Mi semana: reporte para Claude", systemImage: "chart.line.uptrend.xyaxis")
+                    }
+                }
                 WeeklyVolumeSection()
 
                 Section("Historial") {

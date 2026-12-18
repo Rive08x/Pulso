@@ -9,6 +9,9 @@ struct WidgetData: Codable {
     var eatenDay: String
     var eaten: [String]
     var snapshot: DaySnapshot?
+    var weekDone: Int?
+    var weekPlanned: Int?
+    var todayRoutine: String?
     var written = Date()
 
     func plan(for date: Date) -> MealPlan {

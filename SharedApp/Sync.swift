@@ -28,6 +28,11 @@ final class Sync: NSObject, WCSessionDelegate {
         #endif
     }
 
+    func send(unknownFood text: String) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferUserInfo(["unknownFood": text])
+    }
+
     func send(noSchoolToday on: Bool) {
         guard WCSession.default.activationState == .activated else { return }
         WCSession.default.transferUserInfo(["noSchoolToday": on])
@@ -54,6 +59,10 @@ final class Sync: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        if let t = userInfo["unknownFood"] as? String {
+            Task { @MainActor in AppStore.shared.receive(unknownFood: t) }
+            return
+        }
         if let on = userInfo["noSchoolToday"] as? Bool {
             Task { @MainActor in AppStore.shared.receive(noSchoolToday: on) }
             return

@@ -34,6 +34,14 @@ struct FoodTab: View {
                     }
                 }
 
+                Section {
+                    Label("Dile a Siri: «Anota comida en Pulso»", systemImage: "waveform")
+                    Text("Te pregunta qué comiste y lo anota. También: «Ya comí en Pulso», «Anota agua en Pulso», «Cuánto me falta en Pulso».")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if !store.state.unknownFoods.isEmpty {
+                        NavigationLink("Alimentos por agregar (\(store.state.unknownFoods.count))") { WeeklyReportView() }
+                    }
+                }
                 MealPlanSection()
                 SuggestionsSection()
 

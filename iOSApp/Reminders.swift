@@ -29,9 +29,11 @@ enum Reminders {
         let center = UNUserNotificationCenter.current()
         let state = store.state
         let eatenToday = Set(store.todayFoods.map(\.name))
+        let trainedToday = store.trainedToday
         center.getPendingNotificationRequests { pending in
-            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix("meal-") || $0.hasPrefix("sign-") })
+            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix("meal-") || $0.hasPrefix("sign-") || $0.hasPrefix("gym-") })
             scheduleSignature(center)
+            scheduleTraining(center, state: state, trainedToday: trainedToday)
             guard state.mealReminders else { return }
             let cal = Calendar.current
             let today = cal.startOfDay(for: Date())
@@ -48,6 +50,27 @@ enum Reminders {
                     center.add(UNNotificationRequest(identifier: id(key, slot), content: content(slot, type: type, key: key), trigger: trigger))
                 }
             }
+        }
+    }
+
+    /// On training days at your usual time: what's on, and the 20-minute way out when there's no energy.
+    static func scheduleTraining(_ center: UNUserNotificationCenter, state: SavedState, trainedToday: Bool) {
+        guard state.trainingReminders else { return }
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        for offset in 0..<7 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: today) else { continue }
+            if offset == 0 && trainedToday { continue }
+            guard let r = Routine.forToday(state.routines, next: state.nextRoutine + offset, date: day, calendar: cal) else { continue }
+            let fire = day.addingTimeInterval(TimeInterval(state.trainingTime * 60))
+            guard fire > Date() else { continue }
+            let c = UNMutableNotificationContent()
+            c.title = "Hoy toca \(r.name)"
+            c.body = "\(r.note ?? "\(r.exercises.count) ejercicios"). ¿Sin ganas? Haz la versión de 20 min: 3 ejercicios y listo. Medio entreno cuenta."
+            c.sound = .default
+            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            center.add(UNNotificationRequest(identifier: "gym-\(SchoolCalendar.key(day, calendar: cal))", content: c,
+                                             trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
         }
     }
 

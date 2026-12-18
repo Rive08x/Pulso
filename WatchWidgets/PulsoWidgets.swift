@@ -193,10 +193,135 @@ struct PulsoMealWidget: Widget {
     }
 }
 
+// MARK: - Food ring and week
+
+struct DayEntry: TimelineEntry {
+    let date: Date
+    let eaten: Double
+    let target: Double
+    let protein: Double
+    let proteinTarget: Double
+    let weekDone: Int
+    let weekPlanned: Int
+    let routine: String?
+
+    var kcalLeft: Int { max(0, Int(target - eaten)) }
+    static let sample = DayEntry(date: Date(), eaten: 1930, target: 3900, protein: 105, proteinTarget: 180, weekDone: 2, weekPlanned: 5, routine: "Pierna A")
+}
+
+struct DayProvider: TimelineProvider {
+    func placeholder(in context: Context) -> DayEntry { .sample }
+    func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) { completion(entry()) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
+        let tomorrow = Calendar.current.startOfDay(for: Date().addingTimeInterval(86_400))
+        completion(Timeline(entries: [entry()], policy: .after(min(tomorrow, Date().addingTimeInterval(2 * 3600)))))
+    }
+
+    func entry() -> DayEntry {
+        guard let d = SharedData.read() else { return .sample }
+        let today = d.eatenDay == SchoolCalendar.key(Date())
+        let s = d.snapshot
+        return DayEntry(date: Date(), eaten: today ? (s?.eaten.kcal ?? 0) : 0, target: Double(s?.targets.kcal ?? 3900),
+                        protein: today ? (s?.eaten.protein ?? 0) : 0, proteinTarget: Double(s?.targets.protein ?? 180),
+                        weekDone: d.weekDone ?? 0, weekPlanned: d.weekPlanned ?? 5, routine: d.todayRoutine)
+    }
+}
+
+struct FoodRingView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: DayEntry
+
+    var short: String {
+        let k = entry.kcalLeft
+        return k >= 1000 ? String(format: "%.1fk", Double(k) / 1000) : "\(k)"
+    }
+
+    var body: some View {
+        switch family {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text("COMIDA · FALTAN \(entry.kcalLeft.grouped) kcal").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(Palette.food)
+                ProgressView(value: min(entry.eaten, entry.target), total: max(entry.target, 1)).tint(Palette.food)
+                ProgressView(value: min(entry.protein, entry.proteinTarget), total: max(entry.proteinTarget, 1)).tint(Palette.energy)
+                Text("Proteína \(Int(entry.protein)) de \(Int(entry.proteinTarget)) g").font(.system(size: 11, design: .rounded)).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        case .accessoryInline:
+            Text("Faltan \(entry.kcalLeft.grouped) kcal")
+        case .accessoryCorner:
+            Text(short).font(.system(size: 18, weight: .heavy, design: .rounded))
+                .widgetLabel { Gauge(value: min(entry.eaten, entry.target), in: 0...max(entry.target, 1)) { Text("kcal") }.tint(Palette.food) }
+        default:
+            Gauge(value: min(entry.eaten, entry.target), in: 0...max(entry.target, 1)) {
+                Image(systemName: "fork.knife")
+            } currentValueLabel: {
+                Text(short).font(.system(.body, design: .rounded).bold())
+            }
+            .gaugeStyle(.accessoryCircular)
+            .tint(Palette.food)
+        }
+    }
+}
+
+struct WeekView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: DayEntry
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            Text(entry.routine.map { "Hoy: \($0)" } ?? "Entrenos \(entry.weekDone)/\(entry.weekPlanned)")
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text("GYM · SEMANA").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(Palette.strain)
+                Text("\(entry.weekDone) de \(entry.weekPlanned) entrenos").font(.system(size: 15, weight: .bold, design: .rounded))
+                Text(entry.routine.map { "Hoy toca \($0)" } ?? "Hoy descansas").font(.system(size: 12, design: .rounded)).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            Gauge(value: Double(min(entry.weekDone, entry.weekPlanned)), in: 0...Double(max(entry.weekPlanned, 1))) {
+                Image(systemName: "dumbbell.fill")
+            } currentValueLabel: {
+                Text("\(entry.weekDone)/\(entry.weekPlanned)").font(.system(.body, design: .rounded).bold())
+            }
+            .gaugeStyle(.accessoryCircular)
+            .tint(Palette.strain)
+        }
+    }
+}
+
+struct PulsoFoodRingWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "PulsoFoodRing", provider: DayProvider()) { entry in
+            FoodRingView(entry: entry)
+                .widgetURL(URL(string: "pulso://comida"))
+                .containerBackground(for: .widget) { Color.clear }
+        }
+        .configurationDisplayName("Pulso · Comida que falta")
+        .description("El anillo de las calorías y la proteína que te faltan hoy.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
+    }
+}
+
+struct PulsoWeekWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "PulsoWeek", provider: DayProvider()) { entry in
+            WeekView(entry: entry)
+                .widgetURL(URL(string: "pulso://gym"))
+                .containerBackground(for: .widget) { Color.clear }
+        }
+        .configurationDisplayName("Pulso · Entrenos de la semana")
+        .description("Cuántos entrenos llevas esta semana y qué toca hoy.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
 @main
 struct PulsoWidgetBundle: WidgetBundle {
     var body: some Widget {
         PulsoMealWidget()
+        PulsoFoodRingWidget()
+        PulsoWeekWidget()
         PulsoEnergyWidget()
     }
 }

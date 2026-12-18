@@ -349,3 +349,34 @@ final class Version2Tests: XCTestCase {
         XCTAssertTrue(MealIdeas.suggest(remaining: Nutrients(kcal: 60, protein: 2, carbs: 5, fat: 1), mealsLeft: 1, hour: 21).isEmpty)
     }
 }
+
+final class VoiceTests: XCTestCase {
+    let db = FoodDatabase.shared
+
+    func testWhatYouSayToSiri() {
+        let a = FoodParser.parseDetailed("registra tres huevos con jamón", db: db)
+        XCTAssertEqual(a.found.first?.item.name, "Huevos con jamón")
+        XCTAssertEqual(a.found.first?.quantity, 3)
+        XCTAssertEqual(a.found.first?.portion.name, "huevo")
+        XCTAssert((400...520).contains(a.found[0].nutrients.kcal), "\(a.found[0].nutrients.kcal)")
+
+        let b = FoodParser.parseDetailed("un plato de huevo con chilaquiles", db: db)
+        XCTAssertEqual(b.found.first?.item.name, "Chilaquiles con huevo")
+        XCTAssertEqual(b.found.first?.portion.name, "plato")
+
+        let c = FoodParser.parseDetailed("me comí unas palomitas y una cerveza", db: db)
+        XCTAssertEqual(c.found.map(\.item.name), ["Palomitas", "Cerveza"])
+        XCTAssertTrue(c.missing.isEmpty)
+
+        let d = FoodParser.parseDetailed("dos tacos de birria y un zzqx", db: db)
+        XCTAssertEqual(d.found.first?.item.name, "Taco de birria")
+        XCTAssertEqual(d.missing, ["un zzqx"])
+        XCTAssertGreaterThan(db.items.count, 400)
+    }
+
+    func testShortVersion() {
+        let r = RoutinePresets.alvaro[1].short
+        XCTAssertEqual(r.exercises.count, 3)
+        XCTAssertTrue(r.exercises.allSatisfy { $0.sets <= 2 })
+    }
+}

@@ -31,7 +31,7 @@ public enum FoodParser {
     static let numberWords: [String: Double] = [
         "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7,
         "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "quince": 15, "veinte": 20,
-        "medio": 0.5, "media": 0.5, "cuarto": 0.25, "docena": 12, "par": 2,
+        "medio": 0.5, "media": 0.5, "cuarto": 0.25, "docena": 12, "par": 2, "unos": 1, "unas": 1,
     ]
 
     /// unit word → grams when the food has no portion with that name. nil = "use the food's default portion".
@@ -45,9 +45,25 @@ public enum FoodParser {
     static let gramUnits: Set<String> = ["g", "gr", "gramo", "grs", "kg", "kilo", "ml", "mililitro", "l", "litro"]
 
     public static func parse(_ text: String, db: FoodDatabase = .shared) -> [ParsedFood] {
-        let marked = text.replacingOccurrences(of: #"(?i)\s+(y|mas|más|con\s+un|con\s+una)\s+|[,;+\n]"#,
-                                               with: "|", options: .regularExpression)
-        return marked.split(separator: "|").compactMap { parseChunk(String($0), db: db) }
+        parseDetailed(text, db: db).found
+    }
+
+    /// Splits "dos tacos de pastor y una coca" into foods, and says which pieces it couldn't find.
+    public static func parseDetailed(_ text: String, db: FoodDatabase = .shared) -> (found: [ParsedFood], missing: [String]) {
+        // Siri and dictation bring the verb along: "registra…", "me comí…".
+        let cleaned = text.replacingOccurrences(
+            of: #"(?i)^\s*(oye siri,?\s*)?((me\s+)?(registra|anota|apunta|agrega|comí|comi|tomé|tome|eché|eche|desayuné|desayune|cené|cene|almorcé|almorce)\s+)+"#,
+            with: "", options: .regularExpression)
+        let marked = cleaned.replacingOccurrences(of: #"(?i)\s+(y|mas|más|con\s+un|con\s+una)\s+|[,;+\n]"#,
+                                                  with: "|", options: .regularExpression)
+        var found: [ParsedFood] = []
+        var missing: [String] = []
+        for piece in marked.split(separator: "|") {
+            let chunk = String(piece).trimmingCharacters(in: .whitespaces)
+            guard !chunk.isEmpty else { continue }
+            if let p = parseChunk(chunk, db: db) { found.append(p) } else { missing.append(chunk) }
+        }
+        return (found, missing)
     }
 
     static func parseChunk(_ chunk: String, db: FoodDatabase) -> ParsedFood? {

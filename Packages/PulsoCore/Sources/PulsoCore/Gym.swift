@@ -322,6 +322,20 @@ public struct Routine: Codable, Hashable, Identifiable, Sendable {
     }
 
     public static let weekdayNames = ["", "Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+
+    /// For days without energy: the first three exercises, two sets each (~20 min). Half a workout counts.
+    public var short: Routine {
+        var r = self
+        r.id = UUID()
+        r.name = name + " · corta"
+        r.exercises = Array(exercises.prefix(3)).map { e in
+            var c = e
+            c.sets = min(2, e.sets)
+            return c
+        }
+        r.note = "~20 min · 3 ejercicios, 2 series"
+        return r
+    }
     public var weekdayText: String { weekdays.sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.map { Routine.weekdayNames[$0] }.joined(separator: " · ") }
 
     /// Today's routine: by weekday when the plan has days, otherwise the next one in rotation. nil = rest day.
