@@ -147,7 +147,7 @@ public enum ExerciseLibrary {
                  hevyTitle: "Single Leg Romanian Deadlift (Dumbbell)", load: .lb, limited: true,
                  cue: "Mancuerna en la mano contraria. Cadera atrás hasta sentir el femoral, espalda plana. Por pierna."),
         Exercise(id: "m-leg-curl", name: "Curl femoral (Marcy)", primary: .hamstrings, increment: 10, hevyTitle: "Lying Leg Curl (Machine)", load: .lb, topSessions: 2,
-                 cue: "Cadera pegada al pad. Lento en las dos direcciones."),
+                 cue: "Cadera pegada al pad. Lento en las dos direcciones. Si se te entume la pierna, para y cámbialo por el curl deslizante."),
         Exercise(id: "m-calf", name: "Pantorrilla a una pierna en escalón", primary: .calves, increment: 5, hevyTitle: "Single Leg Standing Calf Raise", load: .lb, limited: true,
                  cue: "Talón colgando, estira abajo, sube y pausa 1 s. Mancuerna cuando sea fácil. Por pierna."),
         Exercise(id: "m-plank", name: "Plancha", primary: .abs, increment: 0, hevyTitle: "Plank", load: .seconds,
@@ -172,7 +172,7 @@ public enum ExerciseLibrary {
         Exercise(id: "m-stepup", name: "Subidas al banco (step-up)", primary: .quads, secondary: [.glutes], increment: 5, compound: true, hevyTitle: "Step Up", load: .lb, limited: true,
                  cue: "Escalón a la rodilla. Sube solo con la pierna de arriba y baja en 3 s. Por pierna."),
         Exercise(id: "m-standing-curl", name: "Curl femoral de pie con tobillera", primary: .hamstrings, increment: 10, hevyTitle: "Standing Leg Curls", load: .lb, topSessions: 2,
-                 cue: "Tobillera en polea baja, talón a la pompa, el muslo no se mueve. Por pierna."),
+                 cue: "Tobillera en polea baja, talón a la pompa, el muslo no se mueve. Por pierna. Si se te entume, para y cámbialo por el curl deslizante."),
         Exercise(id: "m-glute-bridge", name: "Puente de glúteo a una pierna", primary: .glutes, secondary: [.hamstrings], increment: 5, hevyTitle: "Single Leg Glute Bridge", load: .bodyweight, limited: true,
                  cue: "Espalda alta en el banco, una pierna arriba. Aprieta la pompa 1 s. Por pierna."),
         Exercise(id: "m-leg-raise", name: "Elevación de piernas colgado", primary: .abs, increment: 0, hevyTitle: "Hanging Leg Raise", load: .bodyweight, limited: true,
@@ -184,7 +184,26 @@ public enum ExerciseLibrary {
                  cue: "Inclínate al frente con la espalda plana o el pecho apoyado en el banco. Abre con codos suaves y aprieta atrás del hombro. Ligero y lento."),
         Exercise(id: "m-overhead-tri", name: "Extensión de tríceps sobre la cabeza", primary: .triceps, increment: 10,
                  hevyTitle: "Overhead Triceps Extension (Cable)", load: .lb, topSessions: 2,
-                 cue: "De espaldas a la polea con la cuerda. Codos al frente y fijos; estira arriba y baja lento detrás de la cabeza."),
+                 cue: "Cuerda en la polea de ARRIBA. De espaldas, da un paso o dos al frente e inclínate. Codos junto a la cabeza y fijos; estira al frente y regresa lento."),
+        Exercise(id: "m-military", name: "Press militar", primary: .shoulders, secondary: [.triceps], increment: 10, compound: true,
+                 hevyTitle: "Overhead Press (Barbell)", load: .lb,
+                 cue: "De pie, abdomen y pompas apretados. De la clavícula hasta arriba sin arquear la espalda. Pesado, pero guarda 1–2 reps."),
+        Exercise(id: "m-cable-rdl", name: "Peso muerto rumano en polea baja", primary: .hamstrings, secondary: [.glutes, .back], increment: 10, compound: true,
+                 hevyTitle: "Romanian Deadlift (Barbell)", load: .lb, topSessions: 2,
+                 cue: "Barra o cuerda en la polea baja, viendo a la máquina. Rodillas casi fijas, cadera atrás en 3 s hasta sentir el femoral. Espalda plana."),
+        Exercise(id: "m-slider-curl", name: "Curl femoral deslizante en el piso", primary: .hamstrings, secondary: [.glutes], increment: 0,
+                 load: .bodyweight, limited: true,
+                 cue: "Boca arriba en el piso liso, talones en calcetines o un trapo, cadera arriba. Estira en 4 s y jala. Si no sale, haz solo la bajada."),
+        Exercise(id: "m-cable-squat", name: "Sentadilla frontal en polea baja", primary: .quads, secondary: [.glutes], increment: 10, compound: true,
+                 hevyTitle: "Goblet Squat", load: .lb, topSessions: 2,
+                 cue: "Cuerda en la polea baja, viendo a la máquina. Un paso atrás, manos pegadas al pecho, baja en 3 s con el torso derecho."),
+        Exercise(id: "m-pull-through", name: "Jalón entre las piernas en polea baja", primary: .glutes, secondary: [.hamstrings], increment: 10, compound: true,
+                 hevyTitle: "Cable Pull Through", load: .lb, topSessions: 2,
+                 cue: "De espaldas a la polea baja, cuerda entre las piernas. Cadera atrás y luego al frente; aprieta la pompa 1 s."),
+        Exercise(id: "m-lying-tri", name: "Extensión de tríceps acostado", primary: .triceps, increment: 5, hevyTitle: "Skullcrusher (Dumbbell)", load: .lb, limited: true,
+                 cue: "En el piso, una mancuerna por mano. Codos un poco hacia atrás y fijos; baja en 3 s a los lados de la cabeza. Anota UNA mancuerna."),
+        Exercise(id: "m-1arm-pushdown", name: "Jalón de tríceps a una mano", primary: .triceps, increment: 10, hevyTitle: "Single Arm Triceps Pushdown (Cable)", load: .lb, topSessions: 2,
+                 cue: "Un maneral en la polea de arriba. Codo pegado a la costilla; estira completo y regresa lento. Por brazo."),
         // Legs
         Exercise(id: "squat", name: "Sentadilla", primary: .quads, secondary: [.glutes, .hamstrings], compound: true, barbell: true, hevyTitle: "Squat (Barbell)"),
         Exercise(id: "front-squat", name: "Sentadilla frontal", primary: .quads, secondary: [.glutes], compound: true, barbell: true, hevyTitle: "Front Squat"),
@@ -373,37 +392,85 @@ public enum RoutinePresets {
         RoutineExercise(exerciseId: id, sets: sets, repMin: lo, repMax: hi, restSeconds: rest, startWeight: start)
     }
 
-    /// Álvaro's 5-day home plan (Marcy stack, dumbbells, pull-up bar). Lun · Mar · Jue · Sáb · Dom.
+    /// Álvaro's 5-day home plan (Marcy stack, two 15 lb dumbbells, pull-up bar). Lun · Mar · Jue · Sáb · Dom.
+    /// v3: Sunday no longer repeats Monday's muscles, heavier main lifts, low-pulley leg work, no curls that press on the leg.
     public static let alvaro: [Routine] = [
         Routine(name: "Torso A · Empuje", exercises: [
-            r("m-chest-press", 4, 6, 10, rest: 120, start: 90), r("m-pike", 3, 8, 12, rest: 90), r("m-pecdeck", 3, 10, 12, rest: 90),
-            r("m-lat-wide", 3, 10, 12, rest: 90), r("m-tri-rope", 4, 12, 15, rest: 60), r("m-lateral", 3, 12, 15, rest: 60, start: 15),
-        ], weekdays: [2], note: "~50 min · pecho, hombro y tríceps"),
+            r("m-chest-press", 4, 6, 8, rest: 120, start: 90), r("m-military", 4, 5, 8, rest: 120), r("m-pecdeck", 3, 10, 12, rest: 90),
+            r("m-lat-wide", 3, 8, 12, rest: 90), r("m-tri-rope", 4, 10, 15, rest: 60), r("m-lateral", 3, 12, 15, rest: 60, start: 15),
+        ], weekdays: [2], note: "~50 min · fuerza en press, luego hombro y tríceps"),
         Routine(name: "Pierna A", exercises: [
-            r("m-bulgarian", 4, 8, 12, rest: 120), r("m-leg-ext", 4, 10, 15, rest: 90), r("m-sl-rdl", 3, 10, 12, rest: 90),
-            r("m-leg-curl", 4, 12, 15, rest: 90), r("m-calf", 4, 15, 20, rest: 60), r("m-plank", 3, 30, 60, rest: 60),
-        ], weekdays: [3], note: "~45 min · tu día prioritario"),
-        Routine(name: "Torso B · Jalón", exercises: [
-            r("m-pullup", 4, 5, 8, rest: 120), r("m-cable-row", 4, 10, 12, rest: 120), r("m-1arm-row", 3, 10, 12, rest: 90),
-            r("m-facepull", 3, 12, 15, rest: 60), r("m-preacher", 3, 10, 12, rest: 60), r("m-hammer", 3, 10, 12, rest: 60),
-        ], weekdays: [5], note: "~50 min · espalda y bíceps"),
+            r("m-bulgarian", 4, 8, 12, rest: 120), r("m-cable-rdl", 4, 8, 12, rest: 120), r("m-leg-ext", 4, 10, 15, rest: 90),
+            r("m-slider-curl", 3, 6, 12, rest: 90), r("m-calf", 4, 15, 20, rest: 60), r("m-plank", 3, 30, 60, rest: 60),
+        ], weekdays: [3], note: "~55 min · tu día prioritario"),
+        Routine(name: "Torso B · Espalda y pecho", exercises: [
+            r("m-pullup", 4, 5, 8, rest: 120), r("m-cable-row", 4, 8, 12, rest: 120), r("m-chest-press", 3, 8, 12, rest: 120, start: 90),
+            r("m-hammer", 3, 10, 12, rest: 60), r("m-lying-tri", 3, 10, 15, rest: 60, start: 15), r("m-lateral", 3, 12, 15, rest: 60, start: 15),
+        ], weekdays: [5], note: "~50 min · si andas sin pila, deja los últimos dos"),
         Routine(name: "Pierna B", exercises: [
-            r("m-lunge", 4, 8, 12, rest: 120), r("m-stepup", 4, 8, 12, rest: 90), r("m-standing-curl", 4, 12, 15, rest: 90),
-            r("m-calf", 4, 15, 20, rest: 60), r("m-glute-bridge", 3, 12, 15, rest: 60), r("m-leg-raise", 3, 8, 12, rest: 60),
-        ], weekdays: [7], note: "~45 min · la sesión más pesada"),
+            r("m-cable-squat", 4, 8, 12, rest: 120), r("m-lunge", 4, 8, 12, rest: 120), r("m-slider-curl", 4, 6, 12, rest: 90),
+            r("m-glute-bridge", 3, 12, 15, rest: 60), r("m-calf", 4, 15, 20, rest: 60), r("m-leg-raise", 3, 8, 12, rest: 60),
+        ], weekdays: [7], note: "~50 min · sentadilla pesada en la polea"),
         Routine(name: "Domingo corto · Brazo y core", exercises: [
-            r("m-chest-press", 3, 8, 12, rest: 90), r("m-lateral", 4, 12, 15, rest: 60, start: 15), r("m-rear-fly", 3, 12, 15, rest: 60),
-            r("m-overhead-tri", 4, 10, 15, rest: 60), r("m-hammer", 3, 10, 12, rest: 60), r("m-leg-raise", 3, 10, 15, rest: 45),
-        ], weekdays: [1], note: "~30 min · aguanta una desvelada"),
+            r("m-1arm-row", 3, 10, 12, rest: 90), r("m-preacher", 3, 10, 12, rest: 60), r("m-hammer", 3, 10, 12, rest: 60),
+            r("m-facepull", 3, 12, 15, rest: 60), r("m-plank", 3, 30, 60, rest: 60),
+        ], weekdays: [1], note: "~30 min · llegas fresco al lunes"),
     ]
 
     /// Bump when the suggested plan changes; saved routines are upgraded in place.
-    public static let planVersion = 2
+    public static let planVersion = 3
 
     /// Applies plan improvements to routines the user already has, keeping their weights and edits.
     /// v2: no reverse peck-deck (the Marcy can't), chest twice a week, more hamstring, calf and triceps work.
     public static func upgrade(_ routines: [Routine], from version: Int) -> [Routine] {
-        guard version < 2 else { return routines }
+        var out = routines
+        if version < 2 { out = upgradeToV2(out) }
+        if version < 3 { out = upgradeToV3(out) }
+        return out
+    }
+
+    /// What each day had in v2, to tell the plan's exercises from the ones the user added.
+    static let v2Exercises: [String: Set<String>] = [
+        "Torso A": ["m-chest-press", "m-pike", "m-pecdeck", "m-lat-wide", "m-tri-rope", "m-lateral"],
+        "Pierna A": ["m-bulgarian", "m-leg-ext", "m-sl-rdl", "m-leg-curl", "m-calf", "m-plank"],
+        "Torso B": ["m-pullup", "m-cable-row", "m-1arm-row", "m-facepull", "m-preacher", "m-hammer"],
+        "Pierna B": ["m-lunge", "m-stepup", "m-standing-curl", "m-calf", "m-glute-bridge", "m-leg-raise"],
+        "Domingo": ["m-chest-press", "m-lateral", "m-rear-fly", "m-overhead-tri", "m-hammer", "m-leg-raise"],
+    ]
+
+    /// v3 rearranges the whole week. Start weights, days and exercises the user added survive;
+    /// a military press they already log keeps its own id, and so its history.
+    static func upgradeToV3(_ routines: [Routine]) -> [Routine] {
+        func isHome(_ r: Routine) -> Bool { r.exercises.contains { $0.exerciseId.hasPrefix("m-") } }
+        var weights: [String: Double] = [:]
+        for e in routines.filter(isHome).flatMap(\.exercises) {
+            if let w = e.startWeight { weights[e.exerciseId] = max(w, weights[e.exerciseId] ?? 0) }
+        }
+        return routines.map { routine in
+            guard isHome(routine), let day = v2Exercises.keys.first(where: { routine.name.hasPrefix($0) }),
+                  let plan = alvaro.first(where: { $0.name.hasPrefix(day) }) else { return routine }
+            var r = routine
+            let planned = Set(plan.exercises.map(\.exerciseId))
+            var added = routine.exercises.filter { !v2Exercises[day]!.contains($0.exerciseId) && !planned.contains($0.exerciseId) }
+            let press = added.first {
+                ["ohp", "db-ohp"].contains($0.exerciseId) || (routine.exercise($0.exerciseId)?.name.lowercased().contains("militar") ?? false)
+            }
+            r.exercises = plan.exercises.map { e in
+                var c = e
+                if e.exerciseId == "m-military", let press {
+                    c.exerciseId = press.exerciseId
+                    added.removeAll { $0.exerciseId == press.exerciseId }
+                }
+                c.startWeight = weights[c.exerciseId] ?? e.startWeight
+                return c
+            } + added
+            r.name = plan.name
+            r.note = plan.note
+            return r
+        }
+    }
+
+    static func upgradeToV2(_ routines: [Routine]) -> [Routine] {
         return routines.map { routine in
             var r = routine
             func index(_ id: String) -> Int? { r.exercises.firstIndex { $0.exerciseId == id } }

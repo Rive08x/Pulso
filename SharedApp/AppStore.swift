@@ -86,6 +86,8 @@ final class AppStore: ObservableObject {
         if let data = try? Data(contentsOf: url), var s = try? JSONDecoder().decode(SavedState.self, from: data) {
             if s.planVersion < RoutinePresets.planVersion {
                 s.routines = RoutinePresets.upgrade(s.routines, from: s.planVersion)
+                // The first versions shipped 175 cm as a placeholder; he is 190.
+                if s.planVersion < 3 && s.profile.heightCm == 175 { s.profile.heightCm = 190 }
                 s.planVersion = RoutinePresets.planVersion
             }
             state = s

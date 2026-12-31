@@ -298,13 +298,13 @@ final class Version2Tests: XCTestCase {
             RoutineExercise(exerciseId: "m-cable-curl", sets: 3, repMin: 10, repMax: 12),
             RoutineExercise(exerciseId: "m-reverse-pec", sets: 3, repMin: 12, repMax: 15),
         ]
-        let new = RoutinePresets.upgrade(old, from: 1)
+        let new = RoutinePresets.upgradeToV2(old)
         let ids = new[sunday].exercises.map(\.exerciseId)
         XCTAssertEqual(ids, ["m-chest-press", "m-lateral", "m-overhead-tri", "m-rear-fly"])
         XCTAssertEqual(new[sunday].exercises[1].startWeight, 15)
         XCTAssertFalse(new.flatMap(\.exercises).contains { $0.exerciseId == "m-reverse-pec" })
         XCTAssertTrue(RoutinePresets.alvaro.allSatisfy { r in r.exercises.allSatisfy { r.exercise($0.exerciseId) != nil } })
-        XCTAssertEqual(RoutinePresets.upgrade(new, from: 2), new)
+        XCTAssertEqual(RoutinePresets.upgrade(new, from: RoutinePresets.planVersion), new)
         // Swapping at home only offers home exercises.
         let alts = ExerciseLibrary.alternatives(to: ExerciseLibrary.byId("m-rear-fly")!)
         XCTAssertTrue(alts.allSatisfy { $0.id.hasPrefix("m-") })
@@ -321,7 +321,40 @@ final class Version2Tests: XCTestCase {
         XCTAssertGreaterThanOrEqual(sets[.chest] ?? 0, 10)
         XCTAssertGreaterThanOrEqual(sets[.hamstrings] ?? 0, 11)
         XCTAssertGreaterThanOrEqual(sets[.calves] ?? 0, 8)
-        XCTAssertGreaterThanOrEqual(sets[.triceps] ?? 0, 8)
+        XCTAssertGreaterThanOrEqual(sets[.triceps] ?? 0, 7)
+        XCTAssertGreaterThanOrEqual(sets[.biceps] ?? 0, 9)
+        XCTAssertGreaterThanOrEqual(sets[.quads] ?? 0, 16)
+        XCTAssertTrue(RoutinePresets.alvaro.allSatisfy { $0.estimatedMinutes <= 55 })
+    }
+
+    func testNoMuscleIsTrainedTwoDaysInARow() {
+        func muscles(_ day: Int) -> Set<Muscle> {
+            Set(RoutinePresets.alvaro.first { $0.weekdays == [day] }!.muscles.filter { ![.abs, .shoulders, .back].contains($0) })
+        }
+        for (a, b) in [(1, 2), (2, 3), (7, 1)] {
+            XCTAssertTrue(muscles(a).isDisjoint(with: muscles(b)), "\(a)-\(b)")
+        }
+    }
+
+    func testUpgradeToV3KeepsWeightsDaysAndAddedExercises() {
+        func e(_ id: String, _ w: Double? = nil) -> RoutineExercise { RoutineExercise(exerciseId: id, sets: 3, repMin: 8, repMax: 12, startWeight: w) }
+        let monday = Routine(name: "Torso A · Empuje", exercises: [e("m-chest-press", 110), e("m-pike"), e("ohp", 25), e("m-lateral", 15), e("shrug")], weekdays: [2])
+        let thursday = Routine(name: "Torso B · Jalón", exercises: [e("m-pullup"), e("m-cable-row", 80), e("m-hammer", 15)], weekdays: [6])
+        let leg = Routine(name: "Pierna A", exercises: [e("m-bulgarian", 15), e("m-leg-curl", 30)], weekdays: [3])
+        let gym = Routine(name: "Torso A", exercises: [e("bench", 60)])
+        let new = RoutinePresets.upgrade([monday, thursday, leg, gym], from: 2)
+
+        XCTAssertEqual(new[0].id, monday.id)
+        XCTAssertEqual(new[0].exercises.map(\.exerciseId),
+                       ["m-chest-press", "ohp", "m-pecdeck", "m-lat-wide", "m-tri-rope", "m-lateral", "shrug"])
+        XCTAssertEqual(new[0].exercises[0].startWeight, 110)
+        XCTAssertEqual(new[0].exercises[1].startWeight, 25)
+        XCTAssertEqual(new[1].weekdays, [6])
+        XCTAssertEqual(new[1].name, "Torso B · Espalda y pecho")
+        XCTAssertEqual(new[1].exercises.first { $0.exerciseId == "m-chest-press" }?.startWeight, 110)
+        XCTAssertFalse(new[2].exercises.contains { ["m-leg-curl", "m-sl-rdl"].contains($0.exerciseId) })
+        XCTAssertEqual(new[3], gym)
+        XCTAssertEqual(RoutinePresets.upgrade(new, from: 3), new)
     }
 
     func testSearchShowsEveryMatchWithMacros() {

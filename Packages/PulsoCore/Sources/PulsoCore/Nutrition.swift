@@ -56,7 +56,7 @@ public struct Profile: Codable, Sendable, Equatable {
     public static let example = Profile(sex: .male, age: 22, heightCm: 175, weightKg: 75, goal: .gain)
 
     /// Álvaro's bulk (plan v2, 27 nov 2026): level 2, ~3,900 kcal, lactose-free, creatine 5 g, 3–3.5 L water.
-    public static let alvaro = Profile(sex: .male, age: 18, heightCm: 175, weightKg: 59, goal: .gain,
+    public static let alvaro = Profile(sex: .male, age: 18, heightCm: 190, weightKg: 59, goal: .gain,
                                        customTargets: MacroTargets(kcal: 3900, protein: 180, carbs: 475, fat: 120),
                                        bulkStart: DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 11, day: 27).date,
                                        lactoseFree: true, waterGoalMl: 3250, creatineDaily: true)
